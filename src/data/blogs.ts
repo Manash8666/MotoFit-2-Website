@@ -18,7 +18,7 @@ export const blogs: BlogPost[] = [
     author: "Akshat Mohanty",
     date: "April 02, 2026",
     readTime: "10 min read",
-    image: "https://images.unsplash.com/photo-1589632987167-e1f0a69e2f6e?auto=format&fit=crop&q=80",
+    image: "/images/gallery/pulsar-engine.png",
     tags: ["Engine", "Warranty", "Engineering"],
     content: `
       <h2>The Industry Standard: 'No Guarantee, Sir'</h2>
@@ -110,7 +110,7 @@ export const blogs: BlogPost[] = [
     author: "Akshat Mohanty",
     date: "Jan 10, 2026",
     readTime: "9 min read",
-    image: "https://images.unsplash.com/photo-1629813291523-27c5418b7654?auto=format&fit=crop&q=80",
+    image: "/images/hero/ducati-panigale.png",
     tags: ["Maintenance", "Superbikes", "Mythbusting"],
     content: `
       <h2>The Cost of Ignorance</h2>
@@ -142,7 +142,7 @@ export const blogs: BlogPost[] = [
     author: "Akshat Mohanty",
     date: "Oct 24, 2026",
     readTime: "12 min read",
-    image: "https://images.unsplash.com/photo-1568772585407-9361bd4626c7?auto=format&fit=crop&q=80",
+    image: "/images/genres/touring.jpg",
     tags: ["Touring", "Adventure", "Himalayan"],
     content: `
       <h2>The Mountain Test</h2>
@@ -243,7 +243,7 @@ export const blogs: BlogPost[] = [
       <p><strong>Cons:</strong> Expensive (₹15k+) and requires expert installation.</p>
 
       <h2>The Verdict</h2>
-      <p>For high-impact zones like the Tank (belt buckles) and Fairings (rocks), get **PPF**. For the rest of the bike, **Ceramic Coating** creates the shine. We often do a "Hybrid Package" combining both for the best results.</p>
+      <p>For high-impact zones like the Tank (belt buckles) and Fairings (rocks), get <strong>PPF</strong>. For the rest of the bike, <strong>Ceramic Coating</strong> creates the shine. We often do a "Hybrid Package" combining both for the best results.</p>
     `
   },
   {
@@ -261,7 +261,7 @@ export const blogs: BlogPost[] = [
 
       <h2>The Science of Scavenging</h2>
       <p>An exhaust system is a pulse generator. When an exhaust valve opens, a high-pressure pulse travels down the pipe. When it hits a collector or expansion, it sends a negative pressure wave back up.</p>
-      <p>A well-engineered system (like Akrapovic or Arrow) times this negative wave to arrive at the cylinder just as the exhaust valve is closing, literally sucking the burnt gases out. This is called **Scavenging**.</p>
+      <p>A well-engineered system (like Akrapovic or Arrow) times this negative wave to arrive at the cylinder just as the exhaust valve is closing, literally sucking the burnt gases out. This is called <strong>Scavenging</strong>.</p>
       <p>Local "free-flow" pipes destroy this pulse tuning, leaving burnt gas in the cylinder, which takes up space that fresh fuel/air should occupy. Engine loses efficiency.</p>
 
       <h2>Slip-On vs Full System</h2>
@@ -281,14 +281,14 @@ export const blogs: BlogPost[] = [
     author: "Akshat Mohanty",
     date: "Aug 28, 2026",
     readTime: "8 min read",
-    image: "https://images.unsplash.com/photo-1589632987167-e1f0a69e2f6e?auto=format&fit=crop&q=80",
+    image: "/images/hero/bmw-s1000rr.png",
     tags: ["Safety", "Brakes", "Performance"],
     content: `
       <h2>Going Fast is Easy. Stopping is Science.</h2>
-      <p>Most riders spend money on making the bike faster, but ignore the brakes. Brake fade—when the lever goes spongy after hard riding—terrifying. Here is the MotoFit upgrade path.</p>
+      <p>Most riders spend money on making the bike faster, but ignore the brakes. Brake fade—when the lever goes spongy after hard riding—is terrifying. Here is the MotoFit upgrade path.</p>
 
       <h2>Stage 1: Brake Fluid & Pads (The 90% Solution)</h2>
-      <p>Most fade comes from old fluid boiling (water contamination). Flush with **DOT 5.1** or high-performance DOT 4 (Motul RBF 600). Combine this with Sintered Brake Pads (EBC HH or Brembo SC). This solves 90% of braking issues for street riders.</p>
+      <p>Most fade comes from old fluid boiling (water contamination). Flush with <strong>DOT 5.1</strong> or high-performance DOT 4 (Motul RBF 600). Combine this with Sintered Brake Pads (EBC HH or Brembo SC). This solves 90% of braking issues for street riders.</p>
 
       <h2>Stage 2: Braided Steel Lines</h2>
       <p>Stock rubber hoses expand under pressure, absorbing your lever force. Steel-braided lines do not expand. They transmit 100% of your hydraulic force to the calipers, giving immediate, consistent feel.</p>
@@ -312,7 +312,7 @@ export const blogs: BlogPost[] = [
 
       <h2>The 3-Layer System</h2>
       <h3>1. Base Layer: Moisture Management</h3>
-      <p>Never wear cotton. Cotton absorbs sweat and holds it against your skin, chilling you. Use **Merino Wool** or vigorous synthetics. They wick moisture away, keeping a warm, dry layer of air next to your skin.</p>
+      <p>Never wear cotton. Cotton absorbs sweat and holds it against your skin, chilling you. Use <strong>Merino Wool</strong> or vigorous synthetics. They wick moisture away, keeping a warm, dry layer of air next to your skin.</p>
 
       <h3>2. Mid Layer: Insulation</h3>
       <p>This traps dead air to hold heat. A fleece jacket or a heated vest works best. Down jackets are great but lose insulation if compressed under a tight jacket.</p>

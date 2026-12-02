@@ -3,7 +3,7 @@ import ServiceCatalog from '@/components/sections/ServiceCatalog';
 
 export default function ServicesPage() {
     return (
-        <main className="min-h-screen bg-[#050505]">
+        <main id="main-content" className="min-h-screen bg-[#050505]">
             <MotoFitSystem />
             <ServiceCatalog />
         </main>

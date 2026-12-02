@@ -1,9 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-    // output: 'export', // Disabled to allow Dynamic API Routes (Bridge)
     reactStrictMode: true,
+    poweredByHeader: false,
     images: {
-        // unoptimized: false, // Re-enabled optimization for performance
         remotePatterns: [
             {
                 protocol: "https",
@@ -16,19 +15,15 @@ const nextConfig = {
         ],
     },
     experimental: {
-        // optimizeCss: true, // Disabled on Windows due to critters worker crash
         optimizePackageImports: ["@react-three/fiber"],
-        // reactCompiler: true - excluding as it might be unstable or require specific setup
     },
     eslint: {
-        // ESLint runs during builds. Fix any lint errors before deploying.
         ignoreDuringBuilds: false,
     },
     webpack: (config) => {
         config.cache = false;
         return config;
     },
-    // Mid-Tier Cybersecurity Headers
     async headers() {
         return [
             {
@@ -43,10 +38,6 @@ const nextConfig = {
                         value: 'max-age=63072000; includeSubDomains; preload'
                     },
                     {
-                        key: 'X-XSS-Protection',
-                        value: '1; mode=block'
-                    },
-                    {
                         key: 'X-Frame-Options',
                         value: 'SAMEORIGIN'
                     },
@@ -56,15 +47,15 @@ const nextConfig = {
                     },
                     {
                         key: 'Referrer-Policy',
-                        value: 'origin-when-cross-origin'
+                        value: 'strict-origin-when-cross-origin'
                     },
                     {
                         key: 'Permissions-Policy',
-                        value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()'
+                        value: 'camera=(), microphone=(self), geolocation=(self), interest-cohort=()'
                     },
                     {
                         key: 'Content-Security-Policy',
-                        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.googletagmanager.com https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://images.unsplash.com https://plus.unsplash.com https://maps.googleapis.com https://maps.gstatic.com https://*.tile.openstreetmap.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://openrouter.ai https://api.sarvam.ai https://api.portkey.ai https://api.tavily.com https://maps.googleapis.com; frame-src 'self' https://www.google.com https://maps.google.com; object-src 'none'; base-uri 'self';"
+                        value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.googletagmanager.com https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://images.unsplash.com https://plus.unsplash.com https://maps.googleapis.com https://maps.gstatic.com https://*.googleapis.com https://*.gstatic.com https://*.tile.openstreetmap.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://openrouter.ai https://api.sarvam.ai https://api.portkey.ai https://api.tavily.com https://maps.googleapis.com https://*.google-analytics.com; frame-src 'self' https://www.google.com https://maps.google.com; frame-ancestors 'self'; form-action 'self'; object-src 'none'; base-uri 'self';"
                     }
                 ]
             }

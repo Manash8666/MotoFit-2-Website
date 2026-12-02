@@ -66,17 +66,23 @@ export function InstagramUI({ messages: initialMessages, input, setInput, onSend
             {/* Header */}
             <div className="p-4 border-b border-white/10 flex items-center gap-3 bg-[#111]/90 backdrop-blur-sm relative z-10 shadow-sm">
                 <button
+                    type="button"
+                    aria-label="View Mansi profile picture"
                     onClick={() => setViewProfile(true)}
-                    className="w-9 h-9 rounded-full p-[2px] bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] active:scale-95 transition-transform"
+                    className="w-9 h-9 rounded-full p-[2px] bg-[#E1306C] active:scale-95 transition-transform"
                 >
                     <div className="w-full h-full rounded-full border-2 border-black overflow-hidden">
                         <Image src={mansiImage || "/images/reels/mansi-day-2.webp"} alt="Mansi" width={36} height={36} className="w-full h-full object-cover" />
                     </div>
                 </button>
-                <div className="cursor-pointer" onClick={() => setViewProfile(true)}>
+                <button
+                    type="button"
+                    className="text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3797f0] rounded"
+                    onClick={() => setViewProfile(true)}
+                >
                     <h3 className="font-semibold text-sm">mansi_motofit2</h3>
                     <p className="text-xs text-white/60">Active now</p>
-                </div>
+                </button>
             </div>
 
             {/* Story Highlights Bar */}
@@ -117,15 +123,16 @@ export function InstagramUI({ messages: initialMessages, input, setInput, onSend
                         )}
 
                         <div className="relative max-w-[75%]">
-                            <div
+                            <button
+                                type="button"
                                 className={`
-                                    px-4 py-3 text-sm rounded-2xl relative cursor-pointer
+                                    text-left px-4 py-3 text-sm rounded-2xl relative cursor-pointer
                                     ${msg.role === 'user' ? 'bg-[#3797f0] text-white rounded-br-sm' : 'bg-[#262626] text-white rounded-bl-sm'}
                                 `}
                                 onClick={() => setOpenReactionId(openReactionId === idx ? null : idx)}
                             >
                                 {msg.content}
-                            </div>
+                            </button>
 
                             {/* Reactions Display */}
                             {msg.reactions && msg.reactions.length > 0 && (
@@ -170,40 +177,52 @@ export function InstagramUI({ messages: initialMessages, input, setInput, onSend
                 <div className="w-9 h-9 rounded-full bg-[#262626] flex items-center justify-center text-[#3797f0] cursor-pointer">
                     <Image src={mansiImage || "/images/reels/mansi-garage.png"} alt="Mansi Input Avatar" width={36} height={36} className="w-full h-full rounded-full object-cover" />
                 </div>
-                <div className="flex-1 bg-[#262626] rounded-full px-4 py-2.5 flex items-center border border-white/10">
+                <div className="flex-1 flex items-center">
                     <input
                         type="text"
+                        aria-label="Message Mansi on Instagram"
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && onSend()}
                         placeholder="Message..."
-                        className="flex-1 bg-transparent text-white text-sm focus:outline-none placeholder:text-white/40"
+                        className="w-full bg-[#262626] text-white text-base md:text-sm rounded-full px-4 py-2 border border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3797f0] placeholder:text-white/40"
                     />
                     <button
+                        type="button"
                         onClick={onSend}
                         disabled={!input.trim() || isLoading}
-                        className="ml-2 text-[#3797f0] font-semibold text-sm hover:scale-105 transition-transform"
+                        className="ml-2 text-[#3797f0] font-semibold text-sm hover:scale-105 transition-transform disabled:opacity-40"
                     >
                         Send
                     </button>
                 </div>
-                <Heart className="w-6 h-6 text-white" />
+                <Heart className="w-6 h-6 text-white" aria-hidden="true" />
             </div>
             {/* Profile Picture Viewer Overlay */}
             {viewProfile && (
                 <div
-                    className="absolute inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4 animate-in fade-in duration-200"
-                    onClick={() => setViewProfile(false)}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Mansi profile preview"
+                    className="absolute inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4"
                 >
-                    <div className="w-full aspect-square max-w-[300px] rounded-full p-[2px] bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] mb-4">
-                        <div className="w-full h-full rounded-full border-4 border-black overflow-hidden">
+                    <button
+                        type="button"
+                        aria-label="Close profile preview"
+                        onClick={() => setViewProfile(false)}
+                        className="absolute top-3 right-3 px-3 py-1 rounded-full bg-white/10 text-white text-xs hover:bg-white/20"
+                    >
+                        Close
+                    </button>
+                    <div className="relative w-full aspect-square max-w-[300px] rounded-full p-[2px] bg-[#E1306C] mb-4">
+                        <div className="relative w-full h-full rounded-full border-4 border-black overflow-hidden">
                             <Image src={mansiImage || "/images/reels/mansi-day-2.webp"} alt="Mansi Full" fill className="object-cover" />
                         </div>
                     </div>
                     <p className="text-white text-sm font-bold">mansi_motofit2</p>
                     <div className="flex gap-4 mt-4">
-                        <button className="bg-[#3797f0] text-white px-6 py-2 rounded-lg text-sm font-semibold">Follow</button>
-                        <button className="bg-[#262626] text-white px-6 py-2 rounded-lg text-sm font-semibold border border-white/10">Message</button>
+                        <a href="https://www.instagram.com/motofit_2/" target="_blank" rel="noopener noreferrer" className="bg-[#3797f0] text-white px-6 py-2 rounded-lg text-sm font-semibold">Follow</a>
+                        <button type="button" onClick={() => setViewProfile(false)} className="bg-[#262626] text-white px-6 py-2 rounded-lg text-sm font-semibold border border-white/10">Message</button>
                     </div>
                 </div>
             )}

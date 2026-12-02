@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-    title: "Privacy Policy | MotoFit 2 Ahmedabad",
+    title: "Privacy Policy",
     description: "MotoFit 2 privacy policy governing customer data protection, digital job-card privacy, and communications.",
     alternates: {
         canonical: "https://motofit2.in/privacy-policy",
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPolicyPage() {
     return (
-        <main className="min-h-screen bg-[#050505] text-white pt-32 pb-24 font-sans">
+        <main id="main-content" className="min-h-screen bg-[#050505] text-white pt-32 pb-24 font-sans">
             <div className="container mx-auto px-4 md:px-8 max-w-4xl">
                 <div className="mb-12 border-b border-[#222] pb-8">
                     <span className="text-xs font-mono uppercase tracking-widest text-[#ff5e1a] mb-2 block">

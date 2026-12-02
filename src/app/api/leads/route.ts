@@ -1,71 +1,84 @@
 import { sql } from '@vercel/postgres';
 import { NextResponse } from 'next/server';
+import { isAuthorizedApiRequest, getVerifiedAdminSession } from '@/lib/security/auth';
 
 export const dynamic = 'force-dynamic';
 
+function checkBridgeAuth(request: Request): { configured: boolean; authorized: boolean } {
+    const bridgeSecret = process.env.BRIDGE_SECRET;
+    const adminSecret = process.env.ADMIN_SECRET;
+    if (!bridgeSecret && !adminSecret) {
+        return { configured: false, authorized: false };
+    }
+    const adminSession = getVerifiedAdminSession();
+    const apiAuthorized = isAuthorizedApiRequest(request, [bridgeSecret, adminSecret]);
+    return { configured: true, authorized: adminSession.valid || apiAuthorized };
+}
+
 export async function GET(request: Request) {
+    const auth = checkBridgeAuth(request);
+    if (!auth.configured) {
+        return NextResponse.json({ error: 'Bridge credentials not configured on server' }, { status: 503 });
+    }
+    if (!auth.authorized) {
+        return NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 });
+    }
+    if (!process.env.POSTGRES_URL) {
+        return NextResponse.json({ error: 'Database not configured' }, { status: 503 });
+    }
+
     try {
-        const { searchParams } = new URL(request.url);
-        const secret = searchParams.get('key');
-
-        // Simple API Key Protection
-        // In a real app, use a proper Auth Header, but query param is easier for simple scripts
-        const SERVER_SECRET = process.env.BRIDGE_SECRET || 'motofit_local_bridge_2026';
-
-        if (secret !== SERVER_SECRET) {
-            return NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 });
-        }
-
-        // Fetch pending leads
         const result = await sql`
-        SELECT * FROM leads 
-        WHERE status = 'pending' 
-        ORDER BY created_at ASC 
-        LIMIT 50;
-    `;
+            SELECT id, name, email, phone, bike_model, message, status, source, created_at
+            FROM leads
+            WHERE status = 'pending'
+            ORDER BY created_at ASC
+            LIMIT 50;
+        `;
 
         return NextResponse.json({
             success: true,
             count: result.rowCount,
-            leads: result.rows
+            leads: result.rows,
         });
-
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+    } catch (error) {
+        console.error('[api/leads GET] Failed:', error);
+        return NextResponse.json({ error: 'Failed to load leads' }, { status: 500 });
     }
 }
 
 export async function PATCH(request: Request) {
+    const auth = checkBridgeAuth(request);
+    if (!auth.configured) {
+        return NextResponse.json({ error: 'Bridge credentials not configured on server' }, { status: 503 });
+    }
+    if (!auth.authorized) {
+        return NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 });
+    }
+    if (!process.env.POSTGRES_URL) {
+        return NextResponse.json({ error: 'Database not configured' }, { status: 503 });
+    }
+
     try {
-        const { searchParams } = new URL(request.url);
-        const secret = searchParams.get('key');
-        const SERVER_SECRET = process.env.BRIDGE_SECRET || 'motofit_local_bridge_2026';
-
-        if (secret !== SERVER_SECRET) {
-            return NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 });
-        }
-
         const body = await request.json();
-        const { leadIds } = body;
+        const leadIds = body?.leadIds;
 
-        if (!Array.isArray(leadIds) || leadIds.length === 0) {
-            return NextResponse.json({ error: 'No leadIds provided' }, { status: 400 });
+        if (!Array.isArray(leadIds) || leadIds.length === 0 || leadIds.length > 50) {
+            return NextResponse.json({ error: 'leadIds must be an array of 1 to 50 integers' }, { status: 400 });
         }
 
-        // secure way to update multiple IDs
-        const ids = leadIds.join(',');
+        const sanitizedIds = leadIds.filter((id): id is number => Number.isInteger(id) && id > 0);
+        if (sanitizedIds.length !== leadIds.length) {
+            return NextResponse.json({ error: 'Invalid lead ID format' }, { status: 400 });
+        }
 
-        // Note: Template literals in SQL should be careful, but here we expect numbers.
-        // For @vercel/postgres, typically better to loop or use specific Array syntax if supported.
-        // For simplicity and compatibility, we will loop updates (not efficient huge scale, but fine for 10 leads/day)
-
-        for (const id of leadIds) {
+        for (const id of sanitizedIds) {
             await sql`UPDATE leads SET status = 'synced' WHERE id = ${id}`;
         }
 
-        return NextResponse.json({ success: true, message: `Marked ${leadIds.length} leads as synced` });
-
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ success: true, message: `Marked ${sanitizedIds.length} leads as synced` });
+    } catch (error) {
+        console.error('[api/leads PATCH] Failed:', error);
+        return NextResponse.json({ error: 'Failed to update leads' }, { status: 500 });
     }
 }

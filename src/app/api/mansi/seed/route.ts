@@ -1,29 +1,28 @@
 import { NextResponse } from 'next/server';
 import { seedNeuralKnowledge } from '@/actions/mansi-neural-seeder';
+import { getVerifiedAdminSession, isAuthorizedApiRequest } from '@/lib/security/auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
+    const adminSession = getVerifiedAdminSession();
+    const apiAuthorized = isAuthorizedApiRequest(request, [
+        process.env.ADMIN_SECRET,
+        process.env.CRON_SECRET,
+    ]);
+
+    if (!adminSession.valid && !apiAuthorized) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     try {
-        const { searchParams } = new URL(request.url);
-        const secret = searchParams.get('secret');
-
-        // Basic security check to prevent unauthorized seeding costs
-        if (secret !== process.env.OLLAMA_API_KEY?.substring(0, 10)) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-
-        // Start seeding in background (don't wait for it to finish as it might take time)
-        // Note: In Vercel, serverless functions might time out. 
-        // For a full 1000 credit run, this should be triggered multiple times or run locally.
         const result = await seedNeuralKnowledge();
-
         return NextResponse.json({
             message: 'Neural Seeding Complete',
-            ...result
+            ...result,
         });
-
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+    } catch (error) {
+        console.error('[mansi/seed] Error:', error);
+        return NextResponse.json({ error: 'Neural seeding failed' }, { status: 500 });
     }
 }

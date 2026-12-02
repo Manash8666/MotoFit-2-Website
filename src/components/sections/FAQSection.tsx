@@ -104,9 +104,9 @@ export default function FAQSection() {
                         return (
                             <div
                                 key={index}
-                                className={`border rounded-xl transition-all duration-300 ${
+                                className={`border rounded-xl transition-colors duration-300 ${
                                     isOpen
-                                        ? 'bg-[#111] border-[#ff5e1a]/50 shadow-[0_0_20px_rgba(255,94,26,0.15)]'
+                                        ? 'bg-[#121212] border-[#ff5e1a]/60'
                                         : 'bg-[#0a0a0a] border-[#222] hover:border-[#333]'
                                 }`}
                             >
@@ -164,7 +164,7 @@ export default function FAQSection() {
                         href="https://wa.me/917259625881?text=Hello%20MotoFit2%20I%20have%20a%20question%20about%20my%20motorcycle"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-6 py-3 bg-[#ff5e1a] text-white font-bold uppercase text-xs tracking-wider rounded-lg hover:bg-[#e04e0e] transition-colors shrink-0 shadow-[0_0_15px_rgba(255,94,26,0.3)]"
+                        className="inline-flex items-center gap-2 px-6 py-3 bg-[#ff5e1a] text-white font-bold uppercase text-xs tracking-wider rounded-lg hover:bg-[#e04e0e] transition-colors shrink-0"
                         aria-label="Ask questions on WhatsApp with MotoFit 2 mechanic"
                     >
                         <span>Ask a Mechanic</span>

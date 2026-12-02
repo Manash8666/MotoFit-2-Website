@@ -4,8 +4,11 @@ import OpenAI from 'openai';
 import { logMansiExperience } from './mansi-learning';
 import { getSeasonalIntel } from './mansi-seasonal-intel';
 import { generateMansiAutonomousReply } from '@/services/mansi/nlp/autonomous-cortex';
+import { retrieveEngineeringContext } from '@/services/mansi/knowledge-engine';
+import { WazuhSecurityEngine } from '@/services/mansi/security/wazuh-siem';
+import { checkRateLimit, getCallerIdentifier } from '@/lib/security/rate-limit';
+import { sanitizePlainText } from '@/lib/security/sanitize';
 
-// --- ENVIRONMENT CONFIG ---
 const KEYS = {
     OPENAI: process.env.OPENAI_API_KEY,
     OPENROUTER: process.env.OPENROUTER_API_KEY,
@@ -17,335 +20,279 @@ const KEYS = {
     OLLAMA: process.env.OLLAMA_API_KEY,
     OLLAMA_HOST: process.env.OLLAMA_HOST,
     BONSAI: process.env.BONSAI_API_KEY,
-    BONSAI_HOST: process.env.BONSAI_HOST
+    BONSAI_HOST: process.env.BONSAI_HOST,
 };
 
 const MODELS = {
-    // 🌟 Top Priority AI Models (Qwen & DeepSeek)
-    QWEN_72B: "qwen/qwen-2.5-72b-instruct",
-    DEEPSEEK_V3: "deepseek/deepseek-chat",
-    DEEPSEEK_R1: "deepseek/deepseek-r1",
-    QWEN_CODER: "qwen/qwen-2.5-coder-32b-instruct",
-    QWEN_7B: "qwen/qwen-2.5-7b-instruct",
-    DEEPSEEK_V3_EXP: "deepseek/deepseek-v3.2",
-    OPENROUTER_FREE: "openrouter/free",
-
-    // 🛡️ Secondary Server Fallback Models (Only if Qwen and DeepSeek have server issues)
-    GEMINI_FALLBACK: "google/gemini-2.0-flash-001",
-    OPENAI_FALLBACK: "openai/gpt-4o-mini",
-    NATIVE_OPENAI: "gpt-4o-mini",
-    SARVAM: "sarvam-m",
-    HELICONE: "google/gemini-2.0-flash-001",
-    PORTKEY: "gpt-4o-mini",
-    OLLAMA_QWEN: "qwen2.5:7b",
-    OLLAMA_DEEPSEEK: "deepseek-r1:8b"
+    DEEPSEEK_V3: 'deepseek/deepseek-chat',
+    QWEN_72B: 'qwen/qwen-2.5-72b-instruct',
+    GEMINI_FALLBACK: 'google/gemini-2.0-flash-001',
+    OPENAI_FALLBACK: 'openai/gpt-4o-mini',
+    QWEN_CODER: 'qwen/qwen-2.5-coder-32b-instruct',
+    OPENROUTER_FREE: 'openrouter/free',
+    NATIVE_OPENAI: 'gpt-4o-mini',
+    SARVAM: 'sarvam-m',
+    OLLAMA_QWEN: 'qwen2.5:7b',
 };
 
-import { WazuhSecurityEngine } from '@/services/mansi/security/wazuh-siem';
+const PROVIDER_TIMEOUT_MS = 8500;
 
-export async function chatWithMansiBrain(conversationHistory: any[], contextType: 'chat' | 'learning' = 'chat') {
-    let lastError: string | null = null;
-    const lastUserMessage = conversationHistory.filter(m => m.role === 'user').pop()?.content || "";
+function cleanModelReply(raw: string): string {
+    return raw
+        .replace(/<think>[\s\S]*?<\/think>/g, '')
+        .replace(/!\[.*?\]\(.*?\)/g, '')
+        .replace(/<[^>]+>/g, '')
+        .trim();
+}
 
-    // ── 🛡️ WAZUH SIEM: INBOUND PROMPT INJECTION & ATTACK INSPECTION ──
-    if (contextType === 'chat' && lastUserMessage) {
-        const securityCheck = WazuhSecurityEngine.inspectInboundPayload(lastUserMessage);
-        if (!securityCheck.isSafe && securityCheck.threatScore >= 9) {
-            console.warn(`[Wazuh SIEM] 🚨 Blocked adversarial payload: ${securityCheck.detectedThreats.join(', ')}`);
+export async function chatWithMansiBrain(
+    conversationHistory: Array<{ role: string; content: string }>,
+    contextType: 'chat' | 'learning' = 'chat'
+) {
+    const caller = getCallerIdentifier();
+    if (contextType === 'chat') {
+        const limit = checkRateLimit('mansi-chat', caller, 30, 60 * 1000);
+        if (!limit.allowed) {
             return {
                 success: true,
-                text: "Bas dost! Mane moto mechanical work ane bikes badhu puche toh mast samjhavi dav, pan aava system tricks MotoFit par nai chale! Bike ni koi taklif hoy toh bolo, Chandkheda workshop par master technicians che! 🏍️🔧",
-                model_used: "WAZUH_SIEM_GUARDRAIL",
-                error: null
+                text: `Arre slow down yaar! Let the engine cool for ${limit.retryAfterSec} seconds, phir aage baat karte hain.`,
+                model_used: 'RATE_LIMIT_GUARD',
+                error: null,
             };
         }
     }
 
-    // ── INJECT SEASONAL INTELLIGENCE ──
-    const systemMessageIndex = conversationHistory.findIndex(m => m.role === 'system');
-    if (systemMessageIndex !== -1) {
-        const intel = getSeasonalIntel();
-        if (intel) {
-            conversationHistory[systemMessageIndex].content += `\n\n${intel}`;
+    // Clone messages so caller array is never mutated
+    const sanitizedHistory = (Array.isArray(conversationHistory) ? conversationHistory : [])
+        .slice(-10)
+        .map((m) => ({
+            role: m.role === 'system' || m.role === 'assistant' ? m.role : 'user',
+            content: m.role === 'system' ? String(m.content || '') : sanitizePlainText(m.content, 1500),
+        }));
+
+    const lastUserMessage = sanitizedHistory.filter((m) => m.role === 'user').pop()?.content || '';
+
+    // Inbound security inspection (prompt injection / XSS / SQLi heuristics)
+    if (contextType === 'chat' && lastUserMessage) {
+        const securityCheck = WazuhSecurityEngine.inspectInboundPayload(lastUserMessage, { ip: caller });
+        if (!securityCheck.isSafe && securityCheck.threatScore >= 9) {
+            return {
+                success: true,
+                text: "Bas dost! Bike mechanical work aur tuning ke baare mein kuch bhi poocho, par ye system tricks MotoFit 2 pe nahi chalenge. Apni bike ka issue batao, solve kar dete hain.",
+                model_used: 'WAZUH_SIEM_GUARDRAIL',
+                error: null,
+            };
         }
     }
 
-    // ── 0. DIRECT DEEPSEEK NATIVE API (if DEEPSEEK_API_KEY is configured) ──
+    // Inject seasonal intelligence + curated engineering JSON knowledge
+    const systemIdx = sanitizedHistory.findIndex((m) => m.role === 'system');
+    if (systemIdx !== -1) {
+        const additions: string[] = [];
+        const seasonal = getSeasonalIntel();
+        if (seasonal) additions.push(seasonal);
+
+        const techVault = retrieveEngineeringContext(lastUserMessage);
+        if (techVault) additions.push(techVault);
+
+        if (additions.length > 0) {
+            sanitizedHistory[systemIdx] = {
+                ...sanitizedHistory[systemIdx],
+                content: `${sanitizedHistory[systemIdx].content}\n\n${additions.join('\n\n')}`,
+            };
+        }
+    }
+
+    const recordLog = (reply: string, model: string) => {
+        // Fire-and-forget non-blocking log
+        logMansiExperience(lastUserMessage, reply, model).catch(() => {});
+    };
+
+    // 1. Direct DeepSeek Native API
     if (KEYS.DEEPSEEK) {
-        console.log(`[Mansi Brain] 🧠 TARGET 0A: Direct DeepSeek API (deepseek-chat)...`);
         try {
             const client = new OpenAI({
-                baseURL: "https://api.deepseek.com",
-                apiKey: KEYS.DEEPSEEK
+                baseURL: 'https://api.deepseek.com',
+                apiKey: KEYS.DEEPSEEK,
+                timeout: PROVIDER_TIMEOUT_MS,
+                maxRetries: 0,
             });
             const completion = await client.chat.completions.create({
-                model: "deepseek-chat",
-                messages: conversationHistory,
-                temperature: 0.88,
-                max_tokens: 650,
+                model: 'deepseek-chat',
+                messages: sanitizedHistory as any,
+                temperature: 0.8,
+                max_tokens: 550,
             });
-            let reply = completion.choices[0]?.message?.content;
+            const reply = cleanModelReply(completion.choices[0]?.message?.content || '');
             if (reply) {
-                reply = reply.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-                console.log("[Mansi Brain] ✅ TARGET 0A (DeepSeek Native) SUCCESS");
-                logMansiExperience(lastUserMessage, reply, "DEEPSEEK/deepseek-chat");
-                return { success: true, text: reply, model_used: "DEEPSEEK/deepseek-chat", error: null };
+                recordLog(reply, 'DEEPSEEK/deepseek-chat');
+                return { success: true, text: reply, model_used: 'DEEPSEEK/deepseek-chat', error: null };
             }
         } catch (e: any) {
-            console.warn(`[Mansi Brain] Direct DeepSeek API failed: ${e.message}`);
-            lastError = e.message;
+            console.warn(`[Mansi Brain] Direct DeepSeek failed: ${e?.message}`);
         }
     }
 
-    // ── 0B. DIRECT QWEN DASHSCOPE API (if DASHSCOPE_API_KEY / QWEN_API_KEY is configured) ──
+    // 2. Direct Qwen DashScope API
     if (KEYS.QWEN) {
-        console.log(`[Mansi Brain] 🧠 TARGET 0B: Direct Qwen API (qwen-plus)...`);
         try {
             const client = new OpenAI({
-                baseURL: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
-                apiKey: KEYS.QWEN
+                baseURL: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',
+                apiKey: KEYS.QWEN,
+                timeout: PROVIDER_TIMEOUT_MS,
+                maxRetries: 0,
             });
             const completion = await client.chat.completions.create({
-                model: "qwen-plus",
-                messages: conversationHistory,
-                temperature: 0.88,
-                max_tokens: 650,
+                model: 'qwen-plus',
+                messages: sanitizedHistory as any,
+                temperature: 0.8,
+                max_tokens: 550,
             });
-            let reply = completion.choices[0]?.message?.content;
+            const reply = cleanModelReply(completion.choices[0]?.message?.content || '');
             if (reply) {
-                reply = reply.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-                console.log("[Mansi Brain] ✅ TARGET 0B (Qwen Native) SUCCESS");
-                logMansiExperience(lastUserMessage, reply, "QWEN/qwen-plus");
-                return { success: true, text: reply, model_used: "QWEN/qwen-plus", error: null };
+                recordLog(reply, 'QWEN/qwen-plus');
+                return { success: true, text: reply, model_used: 'QWEN/qwen-plus', error: null };
             }
         } catch (e: any) {
-            console.warn(`[Mansi Brain] Direct Qwen API failed: ${e.message}`);
-            lastError = e.message;
+            console.warn(`[Mansi Brain] Direct Qwen failed: ${e?.message}`);
         }
     }
 
-    // ── 1. PRIMARY AI LAYER: OPENROUTER (QWEN & DEEPSEEK PRIORITIZED) ──
+    // 3. OpenRouter Priority Chain (fast, grounded models first with strict timeout)
     if (KEYS.OPENROUTER) {
-        console.log(`[Mansi Brain] 🧠 TARGET 1: OpenRouter Chain (Prioritizing Qwen & DeepSeek)...`);
-        // Prioritize Qwen and DeepSeek models first, then secondary fallback models only on failure
         const openRouterModels = [
-            MODELS.QWEN_72B,        // #1 Qwen 2.5 72B Instruct (Top Indic & Motorcycle Engine Mastery)
-            MODELS.DEEPSEEK_V3,     // #2 DeepSeek-V3 Chat (Top Conversational Reasoning)
-            MODELS.DEEPSEEK_R1,     // #3 DeepSeek-R1 (Diagnostic Reasoning Chain)
-            MODELS.QWEN_CODER,      // #4 Qwen 2.5 32B Instruct
-            MODELS.QWEN_7B,         // #5 Qwen 2.5 7B Instruct
-            MODELS.DEEPSEEK_V3_EXP, // #6 DeepSeek V3.2 Exp
-            MODELS.OPENROUTER_FREE, // #7 OpenRouter Free Tier Router
-            MODELS.GEMINI_FALLBACK, // #8 Gemini (Server issue fallback)
-            MODELS.OPENAI_FALLBACK  // #9 OpenAI gpt-4o-mini (Server issue fallback)
+            MODELS.DEEPSEEK_V3,
+            MODELS.QWEN_72B,
+            MODELS.GEMINI_FALLBACK,
+            MODELS.OPENAI_FALLBACK,
+            MODELS.QWEN_CODER,
+            MODELS.OPENROUTER_FREE,
         ];
 
         const client = new OpenAI({
-            baseURL: "https://openrouter.ai/api/v1",
+            baseURL: 'https://openrouter.ai/api/v1',
             apiKey: KEYS.OPENROUTER,
+            timeout: PROVIDER_TIMEOUT_MS,
+            maxRetries: 0,
             defaultHeaders: {
-                "HTTP-Referer": "https://motofit2.in",
-                "X-Title": "MotoFit 2 Mansi"
-            }
+                'HTTP-Referer': 'https://motofit2.in',
+                'X-Title': 'MotoFit 2 Mansi',
+            },
         });
 
         for (const targetModel of openRouterModels) {
             try {
                 const completion = await client.chat.completions.create({
                     model: targetModel,
-                    messages: conversationHistory,
-                    temperature: 0.88,
-                    max_tokens: 650,
+                    messages: sanitizedHistory as any,
+                    temperature: 0.82,
+                    max_tokens: 550,
                 });
-                let reply = completion.choices[0]?.message?.content;
+                const reply = cleanModelReply(completion.choices[0]?.message?.content || '');
                 if (reply) {
-                    reply = reply.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-                    console.log(`[Mansi Brain] ✅ TARGET 1 SUCCESS via ${targetModel}`);
-                    logMansiExperience(lastUserMessage, reply, `OR/${targetModel}`);
+                    recordLog(reply, `OR/${targetModel}`);
                     return { success: true, text: reply, model_used: `OR/${targetModel}`, error: null };
                 }
             } catch (e: any) {
-                console.warn(`[Mansi Brain] Model ${targetModel} server issue: ${e.message}`);
-                lastError = e.message;
+                console.warn(`[Mansi Brain] OR ${targetModel} issue: ${e?.message}`);
             }
         }
     }
 
-    // ── 2. SECONDARY AI LAYER: NATIVE OPENAI (SERVER ISSUE FALLBACK ONLY) ──
-    // Only used if Qwen and DeepSeek models on OpenRouter experienced server issues
+    // 4. Native OpenAI Fallback
     if (KEYS.OPENAI) {
-        console.log(`[Mansi Brain] 🛡️ TARGET 2: Native OpenAI Fallback (${MODELS.NATIVE_OPENAI})...`);
         try {
-            const client = new OpenAI({ apiKey: KEYS.OPENAI });
+            const client = new OpenAI({
+                apiKey: KEYS.OPENAI,
+                timeout: PROVIDER_TIMEOUT_MS,
+                maxRetries: 0,
+            });
             const completion = await client.chat.completions.create({
                 model: MODELS.NATIVE_OPENAI,
-                messages: conversationHistory,
-                temperature: 0.88,
-                max_tokens: 600,
+                messages: sanitizedHistory as any,
+                temperature: 0.82,
+                max_tokens: 550,
             });
-            let reply = completion.choices[0]?.message?.content;
+            const reply = cleanModelReply(completion.choices[0]?.message?.content || '');
             if (reply) {
-                reply = reply.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-                console.log("[Mansi Brain] ✅ TARGET 2 SUCCESS via Native OpenAI");
-                logMansiExperience(lastUserMessage, reply, `OPENAI/${MODELS.NATIVE_OPENAI}`);
+                recordLog(reply, `OPENAI/${MODELS.NATIVE_OPENAI}`);
                 return { success: true, text: reply, model_used: `OPENAI/${MODELS.NATIVE_OPENAI}`, error: null };
             }
         } catch (e: any) {
-            console.warn(`[Mansi Brain] Native OpenAI Fallback Failed: ${e.message}`);
-            lastError = e.message;
+            console.warn(`[Mansi Brain] OpenAI fallback failed: ${e?.message}`);
         }
     }
 
-    // ── 3. RESILIENCE LAYER: SARVAM AI (INDIC CONTEXT) ──
+    // 5. Sarvam AI Fallback (Indic)
     if (KEYS.SARVAM) {
-        console.log(`[Mansi Brain] 🇮🇳 TARGET 3: Sarvam AI (Neural Core)...`);
         try {
-            const client = new OpenAI({ baseURL: "https://api.sarvam.ai/v1", apiKey: KEYS.SARVAM });
+            const client = new OpenAI({
+                baseURL: 'https://api.sarvam.ai/v1',
+                apiKey: KEYS.SARVAM,
+                timeout: PROVIDER_TIMEOUT_MS,
+                maxRetries: 0,
+            });
             const completion = await client.chat.completions.create({
                 model: MODELS.SARVAM,
-                messages: conversationHistory,
+                messages: sanitizedHistory as any,
                 temperature: 0.7,
                 max_tokens: 500,
             });
-            const reply = completion.choices[0]?.message?.content;
+            const reply = cleanModelReply(completion.choices[0]?.message?.content || '');
             if (reply) {
-                console.log("[Mansi Brain] ✅ TARGET 3 SUCCESS via Sarvam");
-                logMansiExperience(lastUserMessage, reply, "SARVAM-M");
-                return { success: true, text: reply, model_used: "SARVAM-M", error: null };
+                recordLog(reply, 'SARVAM-M');
+                return { success: true, text: reply, model_used: 'SARVAM-M', error: null };
             }
         } catch (e: any) {
-            console.warn(`[Mansi Brain] Sarvam AI Failed: ${e.message}`);
-            lastError = e.message;
+            console.warn(`[Mansi Brain] Sarvam failed: ${e?.message}`);
         }
     }
 
-    // ── 4. GATEWAY LAYER A: HELICONE ──
-    if (KEYS.HELICONE) {
-        console.log(`[Mansi Brain] 🛡️ TARGET 4: Helicone Gateway...`);
-        try {
-            const client = new OpenAI({
-                baseURL: "https://oai.helicone.ai/v1",
-                apiKey: KEYS.OPENROUTER || KEYS.OPENAI || "placeholder",
-                defaultHeaders: { "Helicone-Auth": `Bearer ${KEYS.HELICONE}` }
-            });
-            const completion = await client.chat.completions.create({
-                model: MODELS.HELICONE,
-                messages: conversationHistory
-            });
-            const reply = completion.choices[0]?.message?.content;
-            if (reply) {
-                console.log("[Mansi Brain] ✅ TARGET 4 SUCCESS via Helicone");
-                logMansiExperience(lastUserMessage, reply, "HELICONE");
-                return { success: true, text: reply, model_used: "HELICONE", error: null };
-            }
-        } catch (e: any) {
-            console.warn(`[Mansi Brain] Helicone Gateway Failed: ${e.message}`);
-            lastError = e.message;
-        }
-    }
-
-    // ── 5. GATEWAY LAYER B: PORTKEY ──
-    if (KEYS.PORTKEY) {
-        console.log(`[Mansi Brain] 🔑 TARGET 5: Portkey Gateway...`);
-        try {
-            const client = new OpenAI({
-                baseURL: "https://api.portkey.ai/v1",
-                apiKey: KEYS.PORTKEY,
-                defaultHeaders: { "x-portkey-provider": "openai" }
-            });
-            const completion = await client.chat.completions.create({
-                model: MODELS.PORTKEY,
-                messages: conversationHistory
-            });
-            const reply = completion.choices[0]?.message?.content;
-            if (reply) {
-                console.log("[Mansi Brain] ✅ TARGET 5 SUCCESS via Portkey");
-                logMansiExperience(lastUserMessage, reply, "PORTKEY");
-                return { success: true, text: reply, model_used: "PORTKEY", error: null };
-            }
-        } catch (e: any) {
-            console.warn(`[Mansi Brain] Portkey Gateway Failed: ${e.message}`);
-            lastError = e.message;
-        }
-    }
-
-    // ── 6. LOCAL / HOSTED OLLAMA LAYER (QWEN & DEEPSEEK) ──
+    // 6. Local / Hosted Ollama
     if (KEYS.OLLAMA_HOST) {
-        console.log(`[Mansi Brain] ☢️ TARGET 6: Ollama Host (Qwen / DeepSeek)...`);
         try {
             const host = KEYS.OLLAMA_HOST.endsWith('/') ? KEYS.OLLAMA_HOST : `${KEYS.OLLAMA_HOST}/`;
             const client = new OpenAI({
                 baseURL: `${host}v1`,
-                apiKey: KEYS.OLLAMA || "ollama"
+                apiKey: KEYS.OLLAMA || 'ollama',
+                timeout: PROVIDER_TIMEOUT_MS,
+                maxRetries: 0,
             });
-            for (const modelToTry of [MODELS.OLLAMA_QWEN, MODELS.OLLAMA_DEEPSEEK]) {
-                try {
-                    const completion = await client.chat.completions.create({
-                        model: modelToTry,
-                        messages: conversationHistory
-                    });
-                    let reply = completion.choices[0]?.message?.content;
-                    if (reply) {
-                        reply = reply.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-                        console.log(`[Mansi Brain] ✅ TARGET 6 SUCCESS (${modelToTry})`);
-                        logMansiExperience(lastUserMessage, reply, `OLLAMA/${modelToTry}`);
-                        return { success: true, text: reply, model_used: `OLLAMA/${modelToTry}`, error: null };
-                    }
-                } catch (e: any) {
-                    console.warn(`[Mansi Brain] Ollama model ${modelToTry} Failed: ${e.message}`);
-                }
-            }
-        } catch (e: any) {
-            console.warn(`[Mansi Brain] Ollama Host Failed: ${e.message}`);
-            lastError = e.message;
-        }
-    }
-
-    // ── 7. BONSAI FAILSAFE ──
-    if (KEYS.BONSAI && KEYS.BONSAI_HOST) {
-        console.log(`[Mansi Brain] 👻 TARGET 7: Bonsai Failsafe...`);
-        try {
-            const client = new OpenAI({ baseURL: `${KEYS.BONSAI_HOST}/v1`, apiKey: KEYS.BONSAI });
             const completion = await client.chat.completions.create({
-                model: "gpt-3.5-turbo",
-                messages: conversationHistory
+                model: MODELS.OLLAMA_QWEN,
+                messages: sanitizedHistory as any,
             });
-            const reply = completion.choices[0]?.message?.content;
+            const reply = cleanModelReply(completion.choices[0]?.message?.content || '');
             if (reply) {
-                console.log("[Mansi Brain] ✅ TARGET 7 SUCCESS via Bonsai");
-                logMansiExperience(lastUserMessage, reply, "BONSAI");
-                return { success: true, text: reply, model_used: "BONSAI", error: null };
+                recordLog(reply, `OLLAMA/${MODELS.OLLAMA_QWEN}`);
+                return { success: true, text: reply, model_used: `OLLAMA/${MODELS.OLLAMA_QWEN}`, error: null };
             }
         } catch (e: any) {
-            console.warn(`[Mansi Brain] Bonsai Failsafe Failed: ${e.message}`);
-            lastError = e.message;
+            console.warn(`[Mansi Brain] Ollama failed: ${e?.message}`);
         }
     }
 
-    // ── 8. OFFLINE STATIC FALLBACK (ONLY IF ALL AI MODELS HAVE SERVER ISSUES) ──
-    console.warn("[Mansi Brain] SYSTEM CRITICAL: All AI Model Tiers Experienced Server/Network Issues.");
-
-    // JSON Request Fallback (Knowledge Hub)
-    const lastUserMsg = conversationHistory[conversationHistory.length - 1]?.content || '';
-    if (lastUserMsg.includes('JSON')) {
+    // 7. JSON Structured Fallback (Knowledge Hub)
+    const rawLast = sanitizedHistory[sanitizedHistory.length - 1]?.content || '';
+    if (rawLast.includes('JSON')) {
         const FALLBACK_FAQS = {
             faqs: [
-                { category: "SURVIVAL", question: "Engine heating in Ahmedabad traffic?", answer: "Visat traffic is brutal. Use Motul 7100 10W50. It handles the 45°C heat better than stock oil.", icon: "🔥" },
-                { category: "MODS", question: "Is exhaust modification legal?", answer: "Strictly specific zones only. SG Highway police will fine you. Keep the dB killer IN.", icon: "👮" },
-                { category: "MAINTENANCE", question: "Best chain lube for dust?", answer: "EP90 Gear Oil. Messy but survives the dust. Sprays dry out too fast.", icon: "⛓️" }
+                { category: 'SURVIVAL', question: 'Engine heating in Ahmedabad traffic?', answer: 'Visat traffic is brutal. Use Motul 7100 10W50. It handles 45°C heat better than mineral oil.', icon: '🔥' },
+                { category: 'MODS', question: 'Is exhaust modification legal?', answer: 'Keep the dB killer installed for city roads and make sure AFR is tuned.', icon: '🔧' },
+                { category: 'MAINTENANCE', question: 'Best chain lube for dust?', answer: 'Clean with O-ring safe solvent and lubricate every 500 km so road dust does not grind links.', icon: '⛓️' },
             ],
-            learned_concepts: ["Synthetics", "EP90", "dB Killer"]
+            learned_concepts: ['Synthetics', 'Chain Maintenance', 'dB Killer'],
         };
-        return { success: true, text: JSON.stringify(FALLBACK_FAQS), model_used: "simulation-json", error: null };
+        return { success: true, text: JSON.stringify(FALLBACK_FAQS), model_used: 'simulation-json', error: null };
     }
 
-    // High-fidelity Amdavadi Autonomous Cortex fallback
-    const autonomousText = generateMansiAutonomousReply(lastUserMessage || lastUserMsg);
-    logMansiExperience(lastUserMessage || lastUserMsg, autonomousText, "MANSI_AUTONOMOUS_CORTEX");
+    // 8. Upgraded Autonomous Mechanical Cortex Fallback
+    const autonomousText = generateMansiAutonomousReply(lastUserMessage || rawLast, sanitizedHistory);
+    recordLog(autonomousText, 'MANSI_AUTONOMOUS_CORTEX');
     return {
         success: true,
         text: autonomousText,
-        model_used: "MANSI_AUTONOMOUS_CORTEX",
-        error: null
+        model_used: 'MANSI_AUTONOMOUS_CORTEX',
+        error: null,
     };
 }

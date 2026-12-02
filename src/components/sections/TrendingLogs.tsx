@@ -31,17 +31,21 @@ export default function TrendingLogs() {
             <div className="container mx-auto px-4 md:px-8">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 auto-rows-[400px]">
                     {recentBlogs.map((blog, i) => (
-                        <motion.div
+                        <motion.article
                             key={blog.slug}
                             initial={{ opacity: 0, y: 20 }}
                             whileInView={{ opacity: 1, y: 0 }}
                             viewport={{ once: true }}
                             transition={{ delay: i * 0.1 }}
-                            className={`group relative overflow-hidden rounded-3xl border border-[#333]/50 bg-[#0a0a0a] hover:border-[#ff5e1a]/50 transition-colors duration-500
+                            className={`group relative overflow-hidden rounded-3xl border border-[#333]/50 bg-[#0a0a0a] hover:border-[#ff5e1a]/50 focus-within:ring-2 focus-within:ring-[#ff5e1a] transition-colors duration-300
                             ${i === 0 ? 'md:col-span-2' : ''}
                         `}
                         >
-                            <Link href={`/blog/${blog.slug}`} className="absolute inset-0 z-20" />
+                            <Link
+                                href={`/blog/${blog.slug}`}
+                                aria-label={`Read article: ${blog.title}`}
+                                className="absolute inset-0 z-20 focus:outline-none"
+                            />
 
                             {/* Image */}
                             <div className="absolute inset-0">
@@ -49,27 +53,28 @@ export default function TrendingLogs() {
                                     src={blog.image}
                                     alt={blog.title}
                                     fill
-                                    className="object-cover group-hover:scale-105 transition-transform duration-700 opacity-60 group-hover:opacity-40"
+                                    sizes={i === 0 ? '(max-width: 768px) 100vw, 66vw' : '(max-width: 768px) 100vw, 33vw'}
+                                    className="object-cover group-hover:scale-105 transition-transform duration-500 opacity-65 group-hover:opacity-45"
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-black via-[#050505]/50 to-transparent" />
                             </div>
 
                             {/* Text */}
-                            <div className="absolute inset-0 p-8 flex flex-col justify-end">
+                            <div className="relative z-10 h-full p-8 flex flex-col justify-end pointer-events-none">
                                 <div className="mb-auto flex gap-2">
-                                    <Badge variant="default" size="sm" className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">{blog.tags[0]}</Badge>
+                                    <Badge variant="default" size="sm" className="opacity-85 group-hover:opacity-100 transition-opacity duration-300">{blog.tags[0]}</Badge>
                                 </div>
 
-                                <div className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
+                                <div className="transition-transform duration-300">
                                     <div className="flex items-center gap-2 text-xs font-mono text-[#ff5e1a] mb-3">
-                                        <Calendar size={12} /> {blog.date}
+                                        <Calendar size={12} aria-hidden="true" /> {blog.date}
                                     </div>
-                                    <h3 className={`font-bold text-white mb-2 group-hover:text-[#ff5e1a] transition-colors leading-tight ${i === 0 ? 'text-3xl' : 'text-xl'}`}>
+                                    <h3 className={`font-bold text-white mb-2 group-hover:text-[#ff5e1a] transition-colors leading-tight ${i === 0 ? 'text-2xl md:text-3xl' : 'text-xl'}`}>
                                         {blog.title}
                                     </h3>
                                 </div>
                             </div>
-                        </motion.div>
+                        </motion.article>
                     ))}
                 </div>
             </div>

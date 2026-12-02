@@ -12,16 +12,13 @@ export default async function BlogIndex() {
     const blogs = await getAllBlogs();
 
     return (
-        <main className="min-h-screen bg-[#050505] pt-24 pb-12 relative overflow-hidden">
-            {/* Background Texture */}
-            <div className="absolute inset-0 opacity-10 bg-[url('/textures/carbon-fibre.png')] pointer-events-none" />
-
+        <main id="main-content" className="min-h-screen bg-[#050505] pt-24 pb-12 relative overflow-hidden">
             <div className="container mx-auto px-4 md:px-8 relative z-10">
                 {/* Header */}
                 <div className="text-center mb-16">
-                    <Badge variant="cyan" glow className="mb-4">Engineering Knowledge</Badge>
-                    <h1 className="text-5xl md:text-7xl font-black text-white uppercase mb-6 tracking-tight">
-                        MotoFit <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#ff5e1a] to-[#ff8a3d]">Logs</span>
+                    <Badge variant="cyan" className="mb-4">Engineering Knowledge</Badge>
+                    <h1 className="text-4xl md:text-6xl font-bold text-white uppercase mb-5 tracking-tight">
+                        MotoFit <span className="text-[#ff5e1a]">Logs</span>
                     </h1>
                     <p className="text-[#a0a0a0] max-w-2xl mx-auto text-lg leading-relaxed">
                         We don&apos;t just work on bikes; we study them. Read our deep dives into performance tuning, maintenance myths, and touring prep.

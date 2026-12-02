@@ -164,7 +164,7 @@ export default function PartsPage() {
     const [openFaq, setOpenFaq] = useState<number | null>(null);
 
     return (
-        <main className="min-h-screen bg-[#050505] pt-24 pb-20 relative overflow-hidden">
+        <main id="main-content" className="min-h-screen bg-[#050505] pt-24 pb-20 relative overflow-hidden">
             {/* Background Texture */}
             <div className="absolute inset-0 opacity-10 bg-[url('/textures/carbon-fibre.png')] pointer-events-none" />
 
@@ -344,13 +344,14 @@ export default function PartsPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {bikeCategories.map((cat, i) => (
-                            <motion.div
+                            <motion.button
                                 key={i}
-                                initial={{ opacity: 0, scale: 0.95 }}
-                                whileInView={{ opacity: 1, scale: 1 }}
+                                type="button"
+                                initial={{ opacity: 0, y: 12 }}
+                                whileInView={{ opacity: 1, y: 0 }}
                                 viewport={{ once: true }}
-                                transition={{ delay: i * 0.08 }}
-                                className="bg-[#0a0a0a] border border-[#333] rounded-2xl overflow-hidden hover:border-[#ff5e1a]/40 transition-all cursor-pointer group flex flex-col"
+                                transition={{ delay: i * 0.05 }}
+                                className="bg-[#0a0a0a] border border-[#2a2a2a] rounded-2xl overflow-hidden hover:border-[#ff5e1a]/50 transition-colors cursor-pointer group flex flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5e1a]"
                                 onClick={() => openBooking(`Parts for: ${cat.title}`)}
                             >
                                 <div className="relative w-full h-48 overflow-hidden bg-black/60">
@@ -376,7 +377,7 @@ export default function PartsPage() {
                                         <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
                                     </div>
                                 </div>
-                            </motion.div>
+                            </motion.button>
                         ))}
                     </div>
                 </section>

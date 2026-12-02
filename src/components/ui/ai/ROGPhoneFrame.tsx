@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { TimeLogic, AppMode } from '@/services/mansi/utils/time-logic';
 import { WhatsAppUI } from './apps/WhatsAppUI';
 import { InstagramUI } from './apps/InstagramUI';
-import { X, Battery, Wifi, Signal, Volume2, VolumeX } from 'lucide-react';
+import { X, Battery, Wifi, Signal, Volume2, VolumeX, MessageCircle, Camera } from 'lucide-react';
 
 interface ROGPhoneFrameProps {
     isOpen: boolean;
@@ -101,21 +101,25 @@ export function ROGPhoneFrame({ isOpen, onClose, messages, input, setInput, onSe
             </div>
 
             {/* The Navigation Dock */}
-            <div className="h-20 bg-black/30 backdrop-blur-md border-t border-white/5 flex items-center justify-center gap-8 z-20">
+            <div className="h-20 bg-black/40 backdrop-blur-md border-t border-white/10 flex items-center justify-center gap-8 z-20">
                 <button
+                    type="button"
+                    aria-label="Switch to WhatsApp view"
                     onClick={() => handleAppSwitch('whatsapp')}
-                    className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl transition-all duration-300 
-                            ${activeApp === 'whatsapp' ? 'bg-[#25D366] shadow-[0_0_15px_#25D366] scale-110' : 'bg-white/10 grayscale hover:grayscale-0'}`}
+                    className={`w-12 h-12 rounded-2xl flex items-center justify-center text-white transition-colors duration-200 
+                            ${activeApp === 'whatsapp' ? 'bg-[#25D366] text-black' : 'bg-white/10 hover:bg-white/20'}`}
                 >
-                    💬
+                    <MessageCircle size={22} />
                 </button>
 
                 <button
+                    type="button"
+                    aria-label="Switch to Instagram view"
                     onClick={() => handleAppSwitch('instagram')}
-                    className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl transition-all duration-300 
-                            ${activeApp === 'instagram' ? 'bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] shadow-[0_0_15px_#dc2743] scale-110' : 'bg-white/10 grayscale hover:grayscale-0'}`}
+                    className={`w-12 h-12 rounded-2xl flex items-center justify-center text-white transition-colors duration-200 
+                            ${activeApp === 'instagram' ? 'bg-[#E1306C]' : 'bg-white/10 hover:bg-white/20'}`}
                 >
-                    📸
+                    <Camera size={22} />
                 </button>
 
                 {/* Home Indicator */}

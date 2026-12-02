@@ -13,44 +13,42 @@ export function Badge({
     size = 'md',
     glow = false,
     children,
-    className
+    className,
 }: BadgeProps) {
-    const baseStyles = 'inline-flex items-center font-medium rounded-full border';
+    const baseStyles = 'inline-flex items-center font-medium rounded-lg border';
 
     const variants = {
-        default: cn(
-            'bg-[#1a1a1a] border-[#333] text-white'
-        ),
+        default: cn('bg-[#141414] border-[#2a2a2a] text-gray-200'),
         orange: cn(
-            'bg-[#ff5e1a]/10 border-[#ff5e1a]/20 text-[#ff8a3d]',
-            glow && 'shadow-sm shadow-[#ff5e1a]/20'
+            'bg-[#ff5e1a]/10 border-[#ff5e1a]/25 text-[#ff8a3d]',
+            glow && 'border-[#ff5e1a]/45'
         ),
         cyan: cn(
-            'bg-[#00d1ff]/10 border-[#00d1ff]/20 text-[#33dcff]',
-            glow && 'shadow-sm shadow-[#00d1ff]/20'
+            'bg-[#00d1ff]/10 border-[#00d1ff]/25 text-[#33dcff]',
+            glow && 'border-[#00d1ff]/45'
         ),
         success: cn(
-            'bg-[#00ff88]/10 border-[#00ff88]/20 text-[#00ff88]',
-            glow && 'shadow-sm shadow-[#00ff88]/20'
+            'bg-[#22c55e]/10 border-[#22c55e]/25 text-[#4ade80]',
+            glow && 'border-[#22c55e]/45'
         ),
         warning: cn(
-            'bg-[#ffcc00]/10 border-[#ffcc00]/20 text-[#ffcc00]',
-            glow && 'shadow-sm shadow-[#ffcc00]/20'
+            'bg-[#ffcc00]/10 border-[#ffcc00]/25 text-[#ffd633]',
+            glow && 'border-[#ffcc00]/45'
         ),
         error: cn(
-            'bg-[#ff3366]/10 border-[#ff3366]/20 text-[#ff6688]',
-            glow && 'shadow-sm shadow-[#ff3366]/20'
+            'bg-[#ff3366]/10 border-[#ff3366]/25 text-[#ff6688]',
+            glow && 'border-[#ff3366]/45'
         ),
         white: cn(
             'bg-white/10 border-white/20 text-white',
-            glow && 'shadow-sm shadow-white/20'
+            glow && 'border-white/35'
         ),
     };
 
     const sizes = {
-        sm: 'px-2 py-1 text-xs',
-        md: 'px-3 py-1.5 text-sm',
-        lg: 'px-4 py-2 text-base',
+        sm: 'px-2 py-0.5 text-xs',
+        md: 'px-3 py-1 text-xs',
+        lg: 'px-4 py-1.5 text-sm',
     };
 
     return (

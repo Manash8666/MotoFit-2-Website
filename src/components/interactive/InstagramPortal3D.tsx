@@ -15,17 +15,11 @@ export default function InstagramPortal3D() {
             whileHover={{ y: -5, rotateX: 10, rotateY: 10 }}
             className="group relative block"
         >
-            {/* 3D Depth Layers */}
-            <div className="absolute inset-0 bg-[#E1306C]/30 blur-[20px] rounded-2xl group-hover:opacity-100 transition-opacity opacity-0" />
-
             {/* Base Layer */}
-            <div className="relative bg-gradient-to-br from-[#833ab4] via-[#fd1d1d] to-[#fcb045] p-3 rounded-2xl shadow-[0_10px_20px_rgba(225,48,108,0.3)] group-hover:shadow-[0_20px_40px_rgba(225,48,108,0.5)] transition-all duration-500">
-                {/* Glass Facet */}
-                <div className="absolute inset-0 bg-white/10 backdrop-blur-[2px] rounded-2xl border border-white/20" />
-
+            <div className="relative bg-[#141414] border border-[#E1306C]/60 group-hover:border-[#E1306C] p-3 rounded-2xl shadow-lg transition-colors duration-300">
                 {/* The Icon */}
-                <div className="relative z-10 text-white">
-                    <Instagram size={28} strokeWidth={2.5} className="group-hover:scale-110 transition-transform duration-500" />
+                <div className="relative z-10 text-[#E1306C] group-hover:text-white transition-colors duration-300">
+                    <Instagram size={28} strokeWidth={2.5} />
                 </div>
             </div>
 

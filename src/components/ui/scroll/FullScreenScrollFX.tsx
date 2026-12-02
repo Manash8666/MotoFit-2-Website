@@ -705,9 +705,7 @@ export const FullScreenScrollFX = forwardRef<HTMLDivElement, FullScreenFXProps>(
           .fx-header {
             grid-column: 1 / 13; align-self: start; padding-top: 10vh;
             font-size: clamp(3rem, 8vw, 6rem); line-height: 0.85; text-align: center;
-            background: linear-gradient(to right, var(--fx-text) 0%, var(--fx-accent) 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            color: var(--fx-accent);
           }
 
           .fx-content {

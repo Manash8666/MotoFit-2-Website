@@ -3,7 +3,7 @@ import { MapPin, Phone, MessageSquare, Clock, ShieldCheck, Truck, ArrowRight } f
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-    title: "Contact & Workshop Location | MotoFit 2 Ahmedabad",
+    title: "Contact & Workshop Location",
     description: "Visit MotoFit 2 bike workshop in Chandkheda, Ahmedabad. Doorstep pickup, superbike service, dyno tuning, & emergency recovery. Call: +91 72596 25881.",
     alternates: {
         canonical: "https://motofit2.in/contact",
@@ -30,14 +30,14 @@ export default function ContactPage() {
             },
             "geo": {
                 "@type": "GeoCoordinates",
-                "latitude": 23.1116,
-                "longitude": 72.5728
+                "latitude": 23.109,
+                "longitude": 72.593
             }
         }
     };
 
     return (
-        <main className="min-h-screen bg-[#050505] text-white pt-32 pb-24 font-sans">
+        <main id="main-content" className="min-h-screen bg-[#050505] text-white pt-32 pb-24 font-sans">
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(contactSchema) }}
@@ -81,7 +81,7 @@ export default function ContactPage() {
                                     </address>
                                     <div className="mt-4 flex flex-wrap gap-3">
                                         <a
-                                            href="https://maps.app.goo.gl/MotoFit2"
+                                            href="https://www.google.com/maps/search/?api=1&query=MotoFit+2+Bike+Service+Centre&query_place_id=ChIJ-9YrbNCDXjkRhF-6ojNgrS8"
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#ff5e1a] text-white text-xs font-bold uppercase rounded-lg hover:bg-[#e04e0e] transition-colors"

@@ -3,7 +3,7 @@
 import { Badge } from '@/components/ui/graphics/Badge';
 import { GlassButton } from '@/components/ui/buttons/GlassButton';
 import { TeamCard } from '@/components/ui/cards/TeamCard';
-import Image from 'next/image';
+import { Wrench, ShieldCheck, MapPin } from 'lucide-react';
 import { useBooking } from '@/context/BookingContext';
 import { useEffect, useState } from 'react';
 import { WomenRidersStandard } from '@/components/WomenRidersStandard';
@@ -25,7 +25,7 @@ export default function AboutPage() {
     }, []);
 
     return (
-        <main className="min-h-screen bg-[#050505] pt-24 pb-12 relative overflow-hidden">
+        <main id="main-content" className="min-h-screen bg-[#050505] pt-24 pb-12 relative overflow-hidden">
             {/* Background Texture */}
             <div className="absolute inset-0 opacity-10 bg-[url('/textures/carbon-fibre.png')] pointer-events-none" />
 
@@ -116,24 +116,24 @@ export default function AboutPage() {
                         Why "Better Than Your Brand"?
                     </h2>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-12 relative z-10">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-10 relative z-10">
                         <div>
-                            <div className="bg-[#050505] w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6 border border-[#333]">
-                                <span className="text-2xl">🔧</span>
+                            <div className="bg-[#050505] w-14 h-14 rounded-xl flex items-center justify-center mx-auto mb-5 border border-[#2a2a2a] text-[#ff5e1a]">
+                                <Wrench size={22} />
                             </div>
                             <h3 className="text-xl font-bold text-white mb-2">Engineer-Led</h3>
                             <p className="text-gray-400 text-sm">Akshat oversees the technical roadmap for every major build. Science, not superstition.</p>
                         </div>
                         <div>
-                            <div className="bg-[#050505] w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6 border border-[#333]">
-                                <span className="text-2xl">🔓</span>
+                            <div className="bg-[#050505] w-14 h-14 rounded-xl flex items-center justify-center mx-auto mb-5 border border-[#2a2a2a] text-[#00d1ff]">
+                                <ShieldCheck size={22} />
                             </div>
                             <h3 className="text-xl font-bold text-white mb-2">No Secrets</h3>
-                            <p className="text-gray-400 text-sm">We don't hide behind glass walls. We invite you to see the diagnostics and parts layout.</p>
+                            <p className="text-gray-400 text-sm">We don&apos;t hide behind glass walls. You can inspect diagnostics and unboxed OEM parts directly.</p>
                         </div>
                         <div>
-                            <div className="bg-[#050505] w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6 border border-[#333]">
-                                <span className="text-2xl">🏙️</span>
+                            <div className="bg-[#050505] w-14 h-14 rounded-xl flex items-center justify-center mx-auto mb-5 border border-[#2a2a2a] text-[#ff5e1a]">
+                                <MapPin size={22} />
                             </div>
                             <h3 className="text-xl font-bold text-white mb-2">Local Pride</h3>
                             <p className="text-gray-400 text-sm">Born in Chandkheda. We know what Ahmedabad heat and dust do to engines.</p>

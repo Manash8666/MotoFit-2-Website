@@ -38,11 +38,11 @@ function Counter({ value, label, isFloat = false }: { value: number; label: stri
             <div className="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-[#ff5e1a] opacity-50" />
             <span
                 ref={ref}
-                className="text-4xl md:text-5xl lg:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-br from-white via-gray-200 to-gray-500 relative z-10 font-mono tracking-tighter"
+                className="text-4xl md:text-5xl font-bold text-white relative z-10 font-mono tracking-tight tabular-nums"
             >
                 0
             </span>
-            <span className="text-[#a0a0a0] text-xs uppercase tracking-[0.2em] mt-2 relative z-10 text-center">
+            <span className="text-[#a0a0a0] text-xs mt-2 relative z-10 text-center">
                 {label}
             </span>
         </div>
@@ -64,7 +64,7 @@ export default function IndustrialStats({ stats }: Props) {
                 <div className="flex flex-col md:flex-row items-end justify-between mb-12 border-b border-[#333]/30 pb-6">
                     <div>
                         <Badge variant="orange" className="mb-4">Trusted in Ahmedabad</Badge>
-                        <h2 className="text-3xl md:text-5xl font-black text-white uppercase leading-none">
+                        <h2 className="text-3xl md:text-5xl font-bold text-white uppercase leading-none">
                             Workshop <span className="text-[#ff5e1a]">Stats</span>
                         </h2>
                     </div>

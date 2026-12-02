@@ -63,12 +63,9 @@ export default function PartsCatalog() {
                 <div className="mb-20">
                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
                         <div className="max-w-2xl">
-                            <Badge variant="orange" glow className="mb-6">The Parts Lab</Badge>
-                            <h2 className="text-4xl md:text-7xl font-black text-white uppercase leading-none mb-6">
-                                Vintage 1980 to <br />
-                                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#ff5e1a] to-[#ff9e35]">
-                                    2026 Engineering
-                                </span>
+                            <Badge variant="orange" className="mb-4">The Parts Lab</Badge>
+                            <h2 className="text-3xl md:text-5xl font-bold text-white uppercase leading-tight mb-4">
+                                Vintage 1980 to <span className="text-[#ff5e1a]">2026 Engineering</span>
                             </h2>
                             <p className="text-[#a0a0a0] text-lg">
                                 We are the bridge between classic soul and modern speed. Every component in our inventory at <span className="text-white font-bold">Shop No 9</span> is curated for absolute reliability on Ahmedabad roads.
@@ -89,7 +86,7 @@ export default function PartsCatalog() {
                     {parts.map((part) => (
                         <div
                             key={part.id}
-                            className="group bg-[#0a0a0a] border border-[#333] rounded-2xl overflow-hidden hover:border-[#ff5e1a]/50 transition-all duration-500"
+                            className="group bg-[#0a0a0a] border border-[#262626] rounded-2xl overflow-hidden hover:border-[#ff5e1a]/50 transition-colors duration-300"
                         >
                             <div className="aspect-[16/10] relative overflow-hidden">
                                 <Image

@@ -26,6 +26,8 @@
  */
 
 import { IndicNLP } from './indic-intel';
+import { MansiLettaMemory } from '@/services/mansi/memory/letta-core';
+import { queryEngineeringKnowledge } from '@/services/mansi/knowledge-engine';
 
 export type UserLanguage =
     | 'english'
@@ -625,37 +627,123 @@ export const MANSI_DIALOGUE_RULES: DialogueRule[] = [
         ],
         responses: {
             english: () => [
-                "MotoFit 2 is located at Shop No. 5-6, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad (Near New CG Road / Visat Circle). Mon–Sat: 10:00 AM to 8:30 PM. Wednesday is our Sabbatical (Shop Closed). Open on Sundays! Search 'MotoFit 2' on Google Maps! 📍",
-                "We are in Chandkheda! Head from Visat Circle towards New CG Road, and you'll spot MotoFit 2 at Kirtan Complex. Open Mon–Sat 10:00 to 8:30, Sundays open, Wednesdays closed!"
+                "MotoFit 2 is at **Shop No 9, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad** (near New CG Road / Visat Circle). **Mon–Sat: 9:00 AM – 8:00 PM**, **Sun: 10:00 AM – 6:00 PM**, **Wednesday Closed**. Call +91 72596 25881 or click Get Directions on the map!",
+                "We're right in **Chandkheda (Shop No 9, Kirtan Complex, Nigam Nagar)**! Open **9 AM – 8 PM** (Mon–Sat) and **10 AM – 6 PM** (Sunday). Closed Wednesdays for deep bay maintenance."
             ],
             hindi: () => [
-                "MotoFit 2, Shop No. 5-6, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad (Near New CG Road / Visat Circle). Mon-Sat: 10:00 AM se 8:30 PM. Wednesday Chhutti (Shop Closed). Sunday Open! Google Maps par 'MotoFit 2' search karo! 📍",
-                "Chandkheda mein hain hum! Visat Circle se New CG Road aaiye, Kirtan Complex mein MotoFit 2 board dikh jayega. Mon-Sat 10 to 8:30, Sunday open, Wednesday closed!"
+                "MotoFit 2 ka address hai **Shop No 9, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad** (Near New CG Road / Visat Circle). **Mon–Sat: 9:00 AM – 8:00 PM**, **Sunday: 10:00 AM – 6:00 PM**, **Wednesday Closed**. +91 72596 25881 par call ya WhatsApp karo!",
+                "Chandkheda mein hain hum! Visat Circle se New CG Road aaiye, **Shop No 9, Kirtan Complex** mein MotoFit 2 milega. Mon–Sat 9–8, Sunday 10–6, Wednesday closed!"
             ],
             gujarati: () => [
-                "MotoFit 2, Shop No. 5-6, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad (Near New CG Road / Visat Circle). Mon-Sat: 10:00 AM to 8:30 PM. Wednesday Sabbatical (Shop Closed). Sunday Open! Google Maps par 'MotoFit 2' search karo! 📍",
-                "Chandkheda ma chia baka! Visat circle thi New CG Road aavo, Kirtan Complex ma MotoFit 2 board dikhi jashe. Mon-Sat 10 to 8:30, Sunday open, Wednesday closed!"
+                "MotoFit 2 nu address che **Shop No 9, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad** (New CG Road / Visat Circle pase). **Mon–Sat: 9:00 AM – 8:00 PM**, **Sunday: 10:00 AM – 6:00 PM**, **Wednesday Closed**. Google Maps par 'MotoFit 2' search karo!",
+                "Chandkheda ma chia baka! Visat circle thi New CG Road aavo, **Shop No 9, Kirtan Complex** ma MotoFit 2 board dikhi jashe. Mon–Sat 9–8, Sunday open, Wednesday closed!"
             ],
             marathi: () => [
-                "MotoFit 2, Shop No. 5-6, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad (Near New CG Road / Visat Circle). Somvar te Shanivar: 10:00 AM te 8:30 PM. Budhwar Sabbatical (Shop Closed). Ravivari Open! Google Maps var 'MotoFit 2' shodha! 📍"
+                "MotoFit 2 cha patta **Shop No 9, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad** (New CG Road / Visat Circle jawal). **Som–Shani: 9:00 AM – 8:00 PM**, **Ravivar: 10:00 AM – 6:00 PM**, **Budhwar Closed**."
             ],
             punjabi: () => [
-                "MotoFit 2, Shop No. 5-6, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad (Visat Circle kol). Som ton Shanivaar: 10:00 AM ton 8:30 PM. Budhwar Band (Shop Closed). Aitwaar Open! Google Maps te 'MotoFit 2' search karo! 📍"
+                "MotoFit 2 **Shop No 9, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad** (Visat Circle kol) hai. **Som–Shani: 9:00 AM – 8:00 PM**, **Aitwaar: 10:00 AM – 6:00 PM**, **Budhwar Band**."
             ],
             bengali: () => [
-                "MotoFit 2, Shop No. 5-6, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad (Visat Circle-er kache). Som-Soni: 10:00 AM theke 8:30 PM. Budhbar bondho. Robibar khola! Google Maps-e 'MotoFit 2' search korun! 📍"
+                "MotoFit 2 **Shop No 9, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad** (Visat Circle-er kache). **Som–Soni: 9:00 AM – 8:00 PM**, **Robibar: 10:00 AM – 6:00 PM**, **Budhbar Bondho**."
             ],
             tamil: () => [
-                "MotoFit 2, Shop No. 5-6, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad (New CG Road / Visat Circle pakkathula). Tingal mudhal Sani varai: 10:00 AM to 8:30 PM. Budhan leave. Gnayiru open! Google Maps-la 'MotoFit 2' search pannunga! 📍"
+                "MotoFit 2 address: **Shop No 9, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad**. **Mon–Sat: 9:00 AM – 8:00 PM**, **Sunday: 10:00 AM – 6:00 PM**, **Wednesday Closed**."
             ],
             telugu: () => [
-                "MotoFit 2, Shop No. 5-6, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad (Visat Circle daggara). Somavaram nundi Sanivaram: 10:00 AM to 8:30 PM. Budhavaram holiday. Adivaram open! Google Maps-lo 'MotoFit 2' search cheyandi! 📍"
+                "MotoFit 2 address: **Shop No 9, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad**. **Mon–Sat: 9:00 AM – 8:00 PM**, **Sunday: 10:00 AM – 6:00 PM**, **Wednesday Closed**."
             ],
             kannada: () => [
-                "MotoFit 2, Shop No. 5-6, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad (Visat Circle hathira). Somavara - Shanivara: 10:00 AM to 8:30 PM. Budhavara shop closed. Bhanuvara open! Google Maps-nalli 'MotoFit 2' search maadi! 📍"
+                "MotoFit 2 address: **Shop No 9, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad**. **Mon–Sat: 9:00 AM – 8:00 PM**, **Sunday: 10:00 AM – 6:00 PM**, **Wednesday Closed**."
             ],
             malayalam: () => [
-                "MotoFit 2, Shop No. 5-6, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad (Visat Circle aduthu). Thinkal - Shani: 10:00 AM to 8:30 PM. Budhan aazhcha closed. Njayar open! Google Maps-il 'MotoFit 2' search cheyyu! 📍"
+                "MotoFit 2 address: **Shop No 9, Kirtan Complex, Nigam Nagar, Chandkheda, Ahmedabad**. **Mon–Sat: 9:00 AM – 8:00 PM**, **Sunday: 10:00 AM – 6:00 PM**, **Wednesday Closed**."
+            ]
+        }
+    },
+
+    // ── 14B. WARRANTY, ENGINE GUARANTEE & OVERHAUL ──
+    {
+        category: 'warranty_guarantee',
+        patterns: [
+            /\b(warranty|guarantee|engine overhaul|full engine|half engine|rebuild|seize|piston|crank)\b/i
+        ],
+        responses: {
+            english: () => [
+                "MotoFit 2 is the only aftermarket garage in Ahmedabad offering a **written 1-Year Warranty on Full-Engine Overhauls** (365 days / 10,000 km) and **8-Month Warranty on Half-Engine work**. Every bolt is digitally torqued, clearances verified with micrometers, and assembled in a dust-isolated bay.",
+                "We don't guess on engine rebuilds — crank bearings, valves, and piston-to-cylinder clearance are measured to OEM tolerances, paired with genuine boxed internals and break-in mineral oil before switching to Motul synthetic."
+            ],
+            hindi: () => [
+                "Ahmedabad mein MotoFit 2 ekmatra aftermarket garage hai jo **Full-Engine Overhaul par 1-Year Guarantee** (365 days / 10,000 km) aur **Half-Engine par 8-Month Guarantee** deta hai! Micrometer clearance check aur digital torque wrench se 100% factory spec assembly hoti hai.",
+                "Roadside jugaad nahi karte hum — genuine OEM internals, clean room assembly, aur proper break-in oil protocol follow hota hai taaki engine saalo tak smooth chale."
+            ],
+            gujarati: () => [
+                "Aakha Ahmedabad ma MotoFit 2 ek j garage che je **Full-Engine par 1-Year Guarantee** ane **Half-Engine par 8-Month Guarantee** lakhi ne aape che! Micrometer thi piston clearance ane digital torque wrench thi assembly thay che.",
+                "Baka, 100% genuine boxed parts ane clean bay assembly lidhe engine bilkul factory zero-hour spec par aavi jay che."
+            ]
+        }
+    },
+
+    // ── 14C. SCOOTER CVT, E20 PETROL & MILEAGE ──
+    {
+        category: 'scooter_cvt_e20',
+        patterns: [
+            /\b(cvt|roller|variator|shudder|pickup|mileage|average|e20|ethanol|petrol|carburetor|injector|starting problem|self start)\b/i
+        ],
+        responses: {
+            english: () => [
+                "Experiencing sluggish pickup, shuddering on launch, or a sudden mileage drop? On scooters (Activa, Access, Ntorq, Jupiter), glazed CVT clutch shoes or flat-spotted rollers are usually the culprit. For motorcycles, **E20 ethanol petrol** gums up injectors and swells rubber carburetor seals — we fix both with ultrasonic cleaning and Motul E20 defense.",
+                "First 2 checks for low pickup & mileage: spark plug electrode gap + air filter choke from Chandkheda dust, plus CVT belt/clutch inspection if it's a scooter. Drop by Shop No 9 for a quick check!"
+            ],
+            hindi: () => [
+                "Pickup slow hai ya launch par vibration (shudder) aa raha hai? Scooters mein CVT belt, rollers aur clutch shoe glaze hone se ye issue aata hai. Aur aajkal **E20 petrol** ki wajah se carburetor/injector choke ho rahe hain — ultrasonic clean aur CVT service se bike ekdum smooth ho jayegi!",
+                "Mileage gir gaya hai toh air filter, spark plug gap aur throttle body/carburetor check karwana zaroori hai. Chandkheda bay aa jao, same-day sorted!"
+            ],
+            gujarati: () => [
+                "Start karta j pickup ma dhrujari (shudder) ave che ke mileage ochi thai gai che? Scooter ma CVT rollers ane clutch shoe glaze thava thi aavu thay che, ane **E20 petrol** na lidhe carburetor seals kharab thay che. Ultrasonic cleaning ane CVT tuning thi butter smooth thai jashe!",
+                "Dust na lidhe air filter ane spark plug pan check karva pade. Savare muki jao, sanje ready!"
+            ]
+        }
+    },
+
+    // ── 14D. DOORSTEP PICKUP & HYDRAULIC RECOVERY ──
+    {
+        category: 'pickup_recovery',
+        patterns: [
+            /\b(pickup|pick up|drop|tow|towing|recovery|van|ramp|doorstep|home service)\b/i
+        ],
+        responses: {
+            english: () => [
+                "We offer **doorstep pickup & drop across Chandkheda, Motera, Sabarmati, New CG Road, Zundal, Tragad, and Gift City**. For stalled bikes or superbikes anywhere on SG Highway or Ahmedabad, we send our zero-scrape hydraulic recovery ramp. Click **Book Now** above to share your pickup spot!",
+                "Bike stalled or busy at work? Select **Request Pickup** inside the Book Now modal or WhatsApp +91 72596 25881 with your live location pin."
+            ],
+            hindi: () => [
+                "Chandkheda, Motera, Sabarmati, New CG Road aur Gandhinagar side doorstep pickup & drop available hai! Agar bike raste mein band pad gayi hai toh hamari zero-scrape hydraulic recovery van aa jayegi. **Book Now** par click karke pickup select karo ya +91 72596 25881 par WhatsApp karo!",
+                "Tension mat lo — busy ho ya bike start nahi ho rahi, pickup schedule kar do aur live WhatsApp photos ke sath kaam dekho."
+            ],
+            gujarati: () => [
+                "Chandkheda, Motera, Sabarmati, New CG Road ane Gandhinagar ma doorstep pickup & drop malse! Ane jo bike raste ma bandh padi hoy toh hydraulic recovery ramp van aavi jashe. **Book Now** par click kari pickup select karo ya +91 72596 25881 par location moklo!"
+            ]
+        }
+    },
+
+    // ── 14E. TYRES, BRAKES & SUSPENSION ──
+    {
+        category: 'tyres_brakes_suspension',
+        patterns: [
+            /\b(tyre|tire|puncture|pirelli|michelin|mrf|apollo|brake|spongy|squeak|fork seal|oil leak|suspension|shock)\b/i
+        ],
+        responses: {
+            english: () => [
+                "Never ignore spongy brakes or leaking fork seals — fork oil dripping onto the brake disc kills stopping power! We bleed brakes with **DOT 5.1 / Motul RBF 600**, stock sintered pads (Brembo/EBC), install fresh genuine fork seals with weight-matched fork oil, and fit Pirelli, Michelin, Apollo & MRF tyres with laser alignment.",
+                "Notice a handlebar pull or squealing brakes? Tell me your bike model and whether it happens under front braking or over speed bumps!"
+            ],
+            hindi: () => [
+                "Spongy brakes ya leaking fork seal ko kabhi ignore mat karo — fork oil brake disc par girega toh braking zero ho jayegi! Hum genuine fork seals, DOT 5.1 brake fluid flush, sintered pads aur laser-aligned tyre replacement (Pirelli, Michelin, MRF, Apollo) karte hain. Kaunsi bike hai aapki?",
+                "Brakes se aawaz aa rahi hai ya tyre skid maar raha hai? Model batao, sahi compound aur setup suggest karti hoon!"
+            ],
+            gujarati: () => [
+                "Spongy brake ke fork seal leak hoy toh tarat check karavvu joiye — fork nu oil brake disc par aave toh brake fail thai sake! Ame genuine fork seals, DOT 5.1 fluid flush, sintered pads ane Pirelli/Michelin/MRF tyres laser alignment sathe fit kariye chiye. Kayu model che tamaru?"
             ]
         }
     },
@@ -828,112 +916,145 @@ export const MANSI_DIALOGUE_RULES: DialogueRule[] = [
  * Matches multi-topic semantic intent, applies pan-India multi-lingual mirroring,
  * extracts Letta memory signals, and generates warm, in-character Amdavadi speech.
  */
-export function generateMansiAutonomousReply(userMessage: string): string {
+export function generateMansiAutonomousReply(
+    userMessage: string,
+    history: Array<{ role: string; content: string }> = []
+): string {
     const trimmed = userMessage.trim();
     if (!trimmed) {
-        return "Hey there! How can I help you today? Is there any issue with your bike?";
+        return "Hey there! How can I help you today? Tell me your bike model and what you'd like checked.";
     }
 
     const lang: UserLanguage = detectUserLanguage(trimmed);
 
-    // 1. Extract context signals from Letta state if in browser
-    let profile: any = {};
-    try {
-        if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-            const raw = localStorage.getItem('motofit_letta_profile_v2');
-            if (raw) profile = JSON.parse(raw);
-        }
-    } catch {
-        // Safe fallback
-    }
-
+    // 1. Read real Letta rider profile
+    const profile = MansiLettaMemory.getHumanProfile();
     const context: ResponseContext = {
-        userName: profile.userName,
+        userName: profile.name,
         bikeModel: profile.bikeModel
     };
 
-    // 2. Scan dialogue rules
+    const previousAssistantMsg = [...history]
+        .reverse()
+        .find((m) => m.role === 'assistant')?.content || '';
+
+    const pickNonRepeating = (candidates: string[]): string => {
+        const filtered = candidates.filter((c) => c !== previousAssistantMsg);
+        const pool = filtered.length > 0 ? filtered : candidates;
+        return pool[Math.floor(Math.random() * pool.length)];
+    };
+
+    // 2. Check structured motorcycle engineering knowledge vault
+    const engineeringHits = queryEngineeringKnowledge(trimmed, context.bikeModel, 1);
+
+    // 3. Scan dialogue rules
     for (const rule of MANSI_DIALOGUE_RULES) {
-        if (rule.patterns.some(p => p.test(trimmed))) {
+        if (rule.patterns.some((p) => p.test(trimmed))) {
             const candidates = resolveLanguageResponse(rule.responses, lang, context);
-            const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+            const chosen = pickNonRepeating(candidates);
+            if (engineeringHits.length > 0 && ['tuning_performance', 'bike_models', 'location_timings'].includes(rule.category) === false) {
+                return `${chosen}\n\n🔧 **Workshop Spec Note:** ${engineeringHits[0].summary}`;
+            }
             return chosen;
         }
     }
 
-    // 3. Fallback to IndicNLP Diagnostic Tree if symptom detected
+    // 4. Direct Engineering Vault Match (if user asked a specific bike / technical question)
+    if (engineeringHits.length > 0) {
+        const note = engineeringHits[0].summary;
+        if (lang === 'hindi') {
+            return `${note}\n\nAgar ${context.bikeModel || 'aapki bike'} mein yeh symptom dikh raha hai, toh Chandkheda Shop No 9 par hydraulic lift inspect karwa lo — proper torque specs ke sath permanent fix kar denge!`;
+        }
+        if (lang === 'gujarati') {
+            return `${note}\n\nJo ${context.bikeModel || 'tamari bike'} ma aa issue dekhato hoy, toh Chandkheda Shop No 9 par aavi jao — exact tolerance sathe permanent solution kari apisu!`;
+        }
+        return `${note}\n\nBring your ${context.bikeModel || 'machine'} to Shop No 9, Chandkheda and we'll verify this directly on the diagnostic bay.`;
+    }
+
+    // 5. Fallback to IndicNLP Diagnostic Tree if symptom detected
     const diagnostic = IndicNLP.findDiagnosticTree(trimmed);
     if (diagnostic) {
         if (lang === 'english') {
-            return `Diagnostic Note: We detected signs of ${diagnostic.symptom}. ${diagnostic.clarificationPrompt}\n\n💡 Pro Tip: ${diagnostic.inspectionTip}\n\nBring your bike by our Chandkheda workshop — we'll inspect it live on the lift! 🏍️🔧`;
+            return `Diagnostic Note: Signs of ${diagnostic.symptom}. ${diagnostic.clarificationPrompt}\n\nWorkshop Tip: ${diagnostic.inspectionTip}\n\nBring it by Shop No 9, Chandkheda for a lift inspection.`;
         } else if (lang === 'hindi') {
-            return `${diagnostic.clarificationPrompt}\n\n💡 Tip: ${diagnostic.inspectionTip}\n\nChandkheda workshop le aao, live inspection kar denge! 🏍️🔧`;
+            return `${diagnostic.clarificationPrompt}\n\nTip: ${diagnostic.inspectionTip}\n\nChandkheda Shop No 9 le aao, lift par live check kar denge!`;
         } else if (lang === 'gujarati') {
-            return `${diagnostic.clarificationPrompt}\n\n💡 Tip: ${diagnostic.inspectionTip}\n\nChandkheda bay ma lai aavo, live inspection kari apisu! 🏍️🔧`;
+            return `${diagnostic.clarificationPrompt}\n\nTip: ${diagnostic.inspectionTip}\n\nChandkheda Shop No 9 par lai aavo, live inspection kari apisu!`;
         } else if (lang === 'marathi') {
-            return `${diagnostic.clarificationPrompt}\n\n💡 Tip: ${diagnostic.inspectionTip}\n\nChandkheda workshop la aana, live lift var inspection karun deu! 🏍️🔧`;
+            return `${diagnostic.clarificationPrompt}\n\nTip: ${diagnostic.inspectionTip}\n\nChandkheda workshop la aana, live lift var check karun deu!`;
         } else if (lang === 'punjabi') {
-            return `${diagnostic.clarificationPrompt}\n\n💡 Tip: ${diagnostic.inspectionTip}\n\nChandkheda workshop le aao veere, live lift te check kar lavange! 🏍️🔧`;
+            return `${diagnostic.clarificationPrompt}\n\nTip: ${diagnostic.inspectionTip}\n\nChandkheda workshop le aao veere, live lift te check kar lavange!`;
         } else if (lang === 'bengali') {
-            return `${diagnostic.clarificationPrompt}\n\n💡 Tip: ${diagnostic.inspectionTip}\n\nChandkheda workshop-e niye aashun, live lift-e check kore debo! 🏍️🔧`;
+            return `${diagnostic.clarificationPrompt}\n\nTip: ${diagnostic.inspectionTip}\n\nChandkheda workshop-e niye aashun, live lift-e check kore debo!`;
         } else if (lang === 'tamil') {
-            return `${diagnostic.clarificationPrompt}\n\n💡 Tip: ${diagnostic.inspectionTip}\n\nChandkheda workshop kondu vaanga, lift-la live check panni tharuvom! 🏍️🔧`;
+            return `${diagnostic.clarificationPrompt}\n\nTip: ${diagnostic.inspectionTip}\n\nChandkheda workshop kondu vaanga, lift-la live check panni tharuvom!`;
         } else if (lang === 'telugu') {
-            return `${diagnostic.clarificationPrompt}\n\n💡 Tip: ${diagnostic.inspectionTip}\n\nChandkheda workshop ki randi, live lift meeda check chestamu! 🏍️🔧`;
+            return `${diagnostic.clarificationPrompt}\n\nTip: ${diagnostic.inspectionTip}\n\nChandkheda workshop ki randi, live lift meeda check chestamu!`;
         } else if (lang === 'kannada') {
-            return `${diagnostic.clarificationPrompt}\n\n💡 Tip: ${diagnostic.inspectionTip}\n\nChandkheda workshop-ge banni, live lift melee check madtivi! 🏍️🔧`;
+            return `${diagnostic.clarificationPrompt}\n\nTip: ${diagnostic.inspectionTip}\n\nChandkheda workshop-ge banni, live lift melee check madtivi!`;
         } else {
-            return `${diagnostic.clarificationPrompt}\n\n💡 Tip: ${diagnostic.inspectionTip}\n\nChandkheda workshop-il ethikku, live lift-il check cheythu tharaam! 🏍️🔧`;
+            return `${diagnostic.clarificationPrompt}\n\nTip: ${diagnostic.inspectionTip}\n\nChandkheda workshop-il ethikku, live lift-il check cheythu tharaam!`;
         }
     }
 
-    // 4. In-character Conversational Catch-alls for all 10 Indian state languages
+    // 6. Multi-turn short reply continuation
+    if (trimmed.split(/\s+/).length <= 4 && context.bikeModel) {
+        if (lang === 'hindi') {
+            return `Samajh gayi${context.userName ? ` ${context.userName}` : ''}! ${context.bikeModel} ke liye aap regular periodic service chahte ho, oil change, ya koi specific sound/vibration fix karwana hai?`;
+        }
+        if (lang === 'gujarati') {
+            return `Samji gai${context.userName ? ` ${context.userName}` : ''}! ${context.bikeModel} mate regular service karavi che, Motul oil change ke koi specific issue solve karvo che?`;
+        }
+        return `Got it${context.userName ? ` ${context.userName}` : ''}! For your ${context.bikeModel}, are you looking for periodic service, Motul synthetic oil, or troubleshooting a specific sound or feel?`;
+    }
+
+    // 7. In-character Conversational Catch-alls for all 10 Indian state languages
     const dynamicDefaults: Record<UserLanguage, string[]> = {
         english: [
-            "Hey! I was just tuning a bike in our Chandkheda workshop bay. How can I help you with your machine today? Any service, unusual sound, or performance tuning on your mind? Tell me your bike model and let's get it sorted! 🏍️🔧",
-            "Mansi here! We're all hands on deck at MotoFit 2 Chandkheda. What bike do you ride, and what's going on with it? Let me know and I'll guide you straight!",
-            "Great to connect! Looking for regular maintenance, Motul oil service, or troubleshooting a mechanical issue? Drop your bike details and let's get you road-ready!"
+            `Hey${context.userName ? ` ${context.userName}` : ''}! I'm right here at the Chandkheda workshop bay. Tell me which bike you ride and what's happening — periodic service, engine sound, Motul oil, or dyno tuning?`,
+            "Mansi here at MotoFit 2 Chandkheda! Drop your bike model and issue, and I'll give you the honest mechanical check before you even visit.",
+            "Whether it's an Activa commuter, Classic 350, KTM, or superbike — tell me what feels off on your ride and let's get it sorted!"
         ],
         hindi: [
-            "Bolo dost! Chandkheda garage bay mein Royal Enfield aur multi-brand bikes ki servicing chal rahi thi. Aapki bike mein koi servicing, oil change ya mechanical issue hai? Model batao, solution nikaal dete hain! 🏍️🔧",
-            "Mansi here! Full focus workshop bay par tha. Bike ke baare mein kya poochna chahte ho? Genuine parts, general service ya performance remapping? Hamesha ready hoon!",
-            "Mast baat! MotoFit 2 Chandkheda workshop mein all technicians bay mein hain. Kaunsi bike chalate ho aap? Activa hai ya performance motorcycle? Aage baat karte hain!"
+            `Bolo${context.userName ? ` ${context.userName}` : ''}! Chandkheda workshop bay se bol rahi hoon. Aapki bike kaunsi hai aur usmein kya karwana hai — general service, engine noise check ya tuning?`,
+            "Mansi here! Aap apni bike ka model aur issue batao — oil change se leke dyno tuning tak sab genuine specs ke sath sort kar dete hain!",
+            "Activa ho ya Royal Enfield, Pulsar ya superbike — kya issue aa raha hai ride mein? Batayiye!"
         ],
         gujarati: [
-            "Bol dost! Chandkheda garage bay ma Royal Enfield ane multi-brand bikes nu servicing chalu hatu. Tari bike ma koi servicing, oil change ke mechanical locha che? Model bolo, solution aapi daav! 🏍️🔧",
-            "Arey baka! Full focus garage bay par hatu. Tari bike vishe su puchvu che? Genuine parts, general service ke performance remap? Hamesha ready chu!",
-            "Mast vaat! MotoFit 2 Chandkheda workshop ma all technicians bay ma che. Kyo bike chalavo cho tame? Daily commute Activa che ke performance superbike? Vaat aagad vadhariye!"
+            `Bol baka${context.userName ? ` ${context.userName}` : ''}! Chandkheda garage bay ma j chu. Tamari bike kayu model che ane su kaam karavvu che — general service, engine check ke tuning?`,
+            "Arey dost! Model ane problem bolo — genuine parts, Motul oil ane torque specs sathe badhu sort kari daisu!",
+            "Daily commuter hoy ke performance bike — ride ma koi sound ke vibration ave che? Detail ma bolo!"
         ],
         marathi: [
-            "Bolo bhau! Chandkheda garage bay madhe Royal Enfield aani multi-brand bikes chi servicing chalu hoti. Tuzi bike madhe kahi servicing, oil change kiwa mechanical problem ahe ka? Model sanga, solution deu! 🏍️🔧",
-            "Mansi here! Workshop bay madhe full focus ahe. Bike baddal kay vicharaycha ahe? Genuine parts, general service ki performance remapping? Hamesha ready ahe!"
+            "Bolo bhau! Chandkheda garage bay madhe servicing chalu ahe. Tumchi bike konti ahe aani kay kaam karaycha ahe — service, oil change kiwa repair?",
+            "Mansi here! Bike cha model aani problem sanga, genuine parts sobat perfect solution deu!"
         ],
         punjabi: [
-            "Bolo veere! Chandkheda garage bay ch Royal Enfield te hor bikes di servicing chal rahi c. Bike ch koi servicing, oil change ya mechanical chakar hai? Model dasso, hal kadd dinde aan! 🏍️🔧",
-            "Mansi here! Garage bay ch full focus chal reha hai. Bike baare ki puchna chahunde o? Genuine parts, general service ya performance remap? Hamesha ready aan!"
+            "Bolo veere! Chandkheda workshop bay ton gal kar rahi aan. Kehri bike hai te ki karwana hai — general service, tuning ya koi awaz check?",
+            "Mansi here! Bike da model te masla dasso, assi honest mechanical hal kadd dinde aan!"
         ],
         bengali: [
-            "Bolo dada! Chandkheda garage bay-te Royal Enfield aar onnano bike-er servicing cholchilo. Tomar bike-e kono servicing, oil change ba mechanical problem aache? Model bolo, solution diye dicchi! 🏍️🔧",
-            "Mansi here! Workshop bay-te full focus. Bike niye ki jaante chao? Genuine parts, general service ba performance tuning? Sob somoy ready aachi!"
+            "Bolo dada! Chandkheda workshop bay theke bolchi. Tomar bike kon model aar ki problem hocche — service, oil change naki tuning?",
+            "Mansi here! Bike-er model aar issue bolo, genuine parts diye thik kore debo!"
         ],
         tamil: [
-            "Sollunga bro! Chandkheda garage bay-la Royal Enfield and other bikes servicing poitu irundhudhu. Unga bike-la servicing, oil change illa mechanical issue irukka? Model sollunga, solution tharom! 🏍️🔧",
-            "Mansi here! Workshop bay-la full focus. Bike pathi enna kekkanum? Genuine parts, general service illa performance tuning? Naanga eppovum ready!"
+            "Sollunga bro! Chandkheda workshop bay-la irukken. Unga bike model enna, servicing, oil change illa mechanical issue-ah?",
+            "Mansi here! Bike model-um problem-um sollunga, clear guidance tharom!"
         ],
         telugu: [
-            "Cheppandi bro! Chandkheda garage bay-lo Royal Enfield and other bikes servicing jarugutondi. Mee bike-lo servicing, oil change leda mechanical issue unda? Model cheppandi, solution istham! 🏍️🔧",
-            "Mansi here! Workshop bay-lo full focus undi. Bike gurinchi em adagali? Genuine parts, general service leda performance tuning? Eppudu ready unnam!"
+            "Cheppandi bro! Chandkheda workshop bay-lo unnam. Mee bike model enti, servicing, oil change leda repair emaina kavala?",
+            "Mansi here! Mee bike model mariyu issue cheppandi, correct solution istham!"
         ],
         kannada: [
-            "Heli guru! Chandkheda garage bay-nalli Royal Enfield matthe other bikes servicing nadeyuttittu. Nimma bike-nalli servicing, oil change athva mechanical problem idiya? Model heli, solution kodthivi! 🏍️🔧",
-            "Mansi here! Workshop bay-nalli full focus. Bike bagge enu kelbeku? Genuine parts, general service athva performance remapping? Hamesha ready idini!"
+            "Heli guru! Chandkheda workshop bay-nalli idini. Nimma bike model yavudu, servicing, oil change athva repair bekagidiya?",
+            "Mansi here! Bike model matthe problem heli, exact guidance kodthivi!"
         ],
         malayalam: [
-            "Parayu bro! Chandkheda garage bay-il Royal Enfield and other bikes servicing nadakkukayayirunnu. Ningalude bike-il servicing, oil change allenkil mechanical issue undo? Model parayu, solution tharam! 🏍️🔧",
-            "Mansi here! Workshop bay-il full focus aanu. Bike-ne kurichu enthaanu ariyendath? Genuine parts, general service allenkil performance tuning? Eppozhum ready aanu!"
+            "Parayu bro! Chandkheda workshop bay-il aanu. Ningalude bike model enthanu — servicing, oil change allenkil mechanical issue undo?",
+            "Mansi here! Bike model-um issue-um parayu, shariyaya guidance tharaam!"
         ]
     };
 
     const fallbackList = dynamicDefaults[lang] || dynamicDefaults.english;
-    return fallbackList[Math.floor(Math.random() * fallbackList.length)];
+    return pickNonRepeating(fallbackList);
 }

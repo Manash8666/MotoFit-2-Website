@@ -38,13 +38,13 @@ export function WhatsAppUI({ messages, input, setInput, onSend, isLoading, mansi
 
             {/* Header */}
             <div className="bg-[#202c33] p-3 flex items-center gap-3 z-10 shadow-md">
-                <button onClick={() => setViewProfile(true)} className="w-10 h-10 rounded-full overflow-hidden relative active:scale-95 transition-transform">
+                <button type="button" aria-label="View Mansi WhatsApp profile" onClick={() => setViewProfile(true)} className="w-10 h-10 rounded-full overflow-hidden relative active:scale-95 transition-transform">
                     <Image src={mansiImage || "/images/reels/mansi-garage.png"} alt="Mansi" width={40} height={40} className="w-full h-full object-cover" />
                 </button>
-                <div className="cursor-pointer" onClick={() => setViewProfile(true)}>
+                <button type="button" className="text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00a884] rounded" onClick={() => setViewProfile(true)}>
                     <h3 className="font-bold text-sm text-[#e9edef]">Mansi</h3>
                     <p className="text-xs text-[#8696a0]">online</p>
-                </div>
+                </button>
             </div>
 
             {/* Chat Area */}
@@ -76,13 +76,16 @@ export function WhatsAppUI({ messages, input, setInput, onSend, isLoading, mansi
             <div className="p-2 bg-[#202c33] flex items-center gap-2 z-10">
                 <input
                     type="text"
+                    aria-label="Message Mansi on WhatsApp"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && onSend()}
                     placeholder="Type a message"
-                    className="flex-1 bg-[#2a3942] text-[#e9edef] rounded-full px-4 py-2 text-sm focus:outline-none border-none placeholder-[#8696a0]"
+                    className="flex-1 bg-[#2a3942] text-[#e9edef] rounded-full px-4 py-2 text-base md:text-sm border border-transparent focus:border-[#00a884] focus:outline-none placeholder-[#8696a0]"
                 />
                 <button
+                    type="button"
+                    aria-label="Send message"
                     onClick={onSend}
                     disabled={!input.trim() || isLoading}
                     className="w-10 h-10 bg-[#00a884] rounded-full flex items-center justify-center text-white shadow-sm hover:scale-105 transition-transform disabled:opacity-50 disabled:grayscale"
@@ -94,10 +97,20 @@ export function WhatsAppUI({ messages, input, setInput, onSend, isLoading, mansi
             {/* Profile Picture Viewer Overlay */}
             {viewProfile && (
                 <div
-                    className="absolute inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4 animate-in fade-in duration-200"
-                    onClick={() => setViewProfile(false)}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Mansi WhatsApp profile"
+                    className="absolute inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4"
                 >
-                    <div className="w-full aspect-square max-w-[300px] rounded-full overflow-hidden border-4 border-[#00a884] shadow-[0_0_50px_rgba(0,168,132,0.3)] mb-4">
+                    <button
+                        type="button"
+                        aria-label="Close profile preview"
+                        onClick={() => setViewProfile(false)}
+                        className="absolute top-3 right-3 px-3 py-1 rounded-full bg-white/10 text-white text-xs hover:bg-white/20"
+                    >
+                        Close
+                    </button>
+                    <div className="relative w-full aspect-square max-w-[300px] rounded-full overflow-hidden border-4 border-[#00a884] mb-4">
                         <Image src={mansiImage || "/images/reels/mansi-garage.png"} alt="Mansi Full" fill className="object-cover" />
                     </div>
                     <p className="text-[#e9edef] text-sm font-medium">Mansi</p>

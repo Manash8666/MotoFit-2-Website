@@ -23,8 +23,8 @@ export default function SchemaMarkup() {
         },
         "geo": {
             "@type": "GeoCoordinates",
-            "latitude": 23.1116,
-            "longitude": 72.5728
+            "latitude": 23.109,
+            "longitude": 72.593
         },
         "openingHoursSpecification": [
             {
@@ -101,8 +101,9 @@ export default function SchemaMarkup() {
             ]
         },
         "sameAs": [
-            "https://www.instagram.com/motofit_2",
-            "https://maps.app.goo.gl/MotoFit2"
+            "https://www.instagram.com/motofit_2/",
+            "https://www.youtube.com/@motofit2",
+            "https://www.google.com/maps/search/?api=1&query=MotoFit+2+Bike+Service+Centre&query_place_id=ChIJ-9YrbNCDXjkRhF-6ojNgrS8"
         ],
         "description": "Ahmedabad's highest-rated motorcycle workshop in Chandkheda specializing in superbikes, Royal Enfield, KTM, engine rebuilds with 1-year guarantee, and custom dyno tuning."
     };

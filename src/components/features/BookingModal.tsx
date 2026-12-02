@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Calendar, Clock, MessageCircle, Bike, User, Zap, Wrench, Shield, Gauge, Droplet, Settings, MapPin, Navigation } from 'lucide-react';
 import { useBooking } from '@/context/BookingContext';
@@ -82,6 +82,10 @@ export default function BookingModal() {
     const matchedCategory = useMemo(() => matchCategory(serviceType), [serviceType]);
     const [selectedCategory, setSelectedCategory] = useState<string>(matchedCategory.id);
 
+    useEffect(() => {
+        setSelectedCategory(matchedCategory.id);
+    }, [matchedCategory.id]);
+
     // Sync category when serviceType changes
     const activeCategory = useMemo(() => {
         return SERVICE_CATEGORIES.find(c => c.id === selectedCategory) || SERVICE_CATEGORIES[0];
@@ -158,20 +162,28 @@ Please confirm this booking and activate the coupon via WhatsApp.`;
                         initial={{ opacity: 0, scale: 0.95, y: 20 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                        className="fixed inset-0 flex items-center justify-center z-[101] p-4 touch-none"
+                        className="fixed inset-0 flex items-center justify-center z-[101] p-4 overscroll-contain"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Book workshop inspection"
                         onClick={(e) => e.target === e.currentTarget && closeBooking()}
                     >
-                        <div className="w-full max-w-lg bg-[#0a0a0a]/90 backdrop-blur-xl border border-[#333] rounded-3xl overflow-hidden shadow-2xl relative z-10 flex flex-col max-h-[90vh]">
+                        <div className="w-full max-w-lg bg-[#0a0a0a]/95 backdrop-blur-xl border border-[#2a2a2a] rounded-2xl overflow-hidden shadow-2xl relative z-10 flex flex-col max-h-[90vh]">
 
                             {/* Dynamic Header */}
-                            <div className="p-6 border-b border-[#333] bg-[#111]/50 relative overflow-hidden flex-shrink-0 text-center">
-                                <div className="absolute top-0 left-0 w-full h-1 opacity-50" style={{ background: `linear-gradient(to right, ${activeCategory.color}, #00d1ff)` }} />
+                            <div className="p-5 border-b border-[#222] bg-[#111] relative overflow-hidden flex-shrink-0 text-center">
+                                <div className="absolute top-0 left-0 w-full h-1" style={{ backgroundColor: activeCategory.color }} />
                                 <div className="relative flex items-center justify-center mb-1">
-                                    <h3 className="text-xl font-bold text-white uppercase tracking-wider">
-                                        {step === 'input' ? activeCategory.header : 'Protocol Transmitted'}
+                                    <h3 className="text-lg font-bold text-white uppercase tracking-wide">
+                                        {step === 'input' ? activeCategory.header : 'Booking Ready'}
                                     </h3>
-                                    <button onClick={closeBooking} className="absolute right-0 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors p-1">
-                                        <X size={24} />
+                                    <button
+                                        type="button"
+                                        onClick={closeBooking}
+                                        aria-label="Close booking dialog"
+                                        className="absolute right-0 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors p-1.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5e1a]"
+                                    >
+                                        <X size={20} />
                                     </button>
                                 </div>
                                 <p className="text-xs font-mono uppercase tracking-tighter" style={{ color: activeCategory.color }}>
@@ -455,10 +467,9 @@ Please confirm this booking and activate the coupon via WhatsApp.`;
                                 )}
 
                                 {step === 'input' && (
-                                    <div className="flex items-center justify-center gap-2 mt-4">
-                                        <div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
-                                        <p className="text-[9px] text-[#555] font-mono uppercase tracking-[0.2em]">
-                                            AI Optimized Booking // Shop No 9
+                                    <div className="flex items-center justify-center gap-2 mt-3">
+                                        <p className="text-[11px] text-gray-400 font-mono">
+                                            MotoFit 2 Booking · Shop No 9, Chandkheda
                                         </p>
                                     </div>
                                 )}

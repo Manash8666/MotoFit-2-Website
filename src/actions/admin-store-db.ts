@@ -3,18 +3,13 @@
 /**
  * admin-store-db.ts
  * Server actions for reading and writing admin data (stats, leaderboard, projects)
- * to Neon Postgres. These replace the localStorage-only MansiAdminStore for
- * data that needs to be globally consistent across all users and devices.
- *
- * The client-side MansiAdminStore still acts as an instant local cache —
- * it reads from localStorage first for zero-latency UI, then these server
- * actions sync the source of truth to/from the DB.
+ * to Neon Postgres. Write operations strictly verify the signed HttpOnly admin session.
  */
 
 import { sql } from '@vercel/postgres';
 import type { WorkshopStats, DynoEntry, ProjectEntry } from '@/services/mansi/agents/admin-store';
-
-// ─── DEFAULT VALUES (mirrors admin-store.ts) ──────────────────────────────────
+import { getVerifiedAdminSession } from '@/lib/security/auth';
+import { sanitizePlainText } from '@/lib/security/sanitize';
 
 const DEFAULT_STATS: WorkshopStats = {
     bikesServiced: 5370,
@@ -38,13 +33,20 @@ const DEFAULT_PROJECTS: ProjectEntry[] = [
     { name: 'Triumph Street Triple', date: 'Dec 2025', status: 'Complete', type: 'Crash Repair' },
 ];
 
+const ALLOWED_STAT_KEYS: ReadonlySet<keyof WorkshopStats> = new Set([
+    'bikesServiced',
+    'googleReviews',
+    'googleReviewsScore',
+    'engineRebuilds',
+    'satisfactionPercent',
+]);
+
 // ─── WORKSHOP STATS ───────────────────────────────────────────────────────────
 
 export async function getStatsFromDB(): Promise<WorkshopStats> {
+    if (!process.env.POSTGRES_URL) return DEFAULT_STATS;
     try {
-        const { rows } = await sql`
-            SELECT key, value FROM motofit_admin_stats
-        `;
+        const { rows } = await sql`SELECT key, value FROM motofit_admin_stats`;
         if (!rows.length) return DEFAULT_STATS;
 
         const map: Record<string, number> = {};
@@ -63,21 +65,34 @@ export async function getStatsFromDB(): Promise<WorkshopStats> {
     }
 }
 
-export async function updateStatInDB(key: keyof WorkshopStats, value: number): Promise<void> {
+export async function updateStatInDB(key: keyof WorkshopStats, value: number): Promise<{ success: boolean; error?: string }> {
+    const session = getVerifiedAdminSession();
+    if (!session.valid) {
+        return { success: false, error: 'Unauthorized admin session' };
+    }
+    if (!ALLOWED_STAT_KEYS.has(key) || typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 10_000_000) {
+        return { success: false, error: 'Invalid stat key or value' };
+    }
+
+    if (!process.env.POSTGRES_URL) return { success: true };
+
     try {
         await sql`
             INSERT INTO motofit_admin_stats (key, value, updated_at)
             VALUES (${key}, ${value.toString()}, NOW())
             ON CONFLICT (key) DO UPDATE SET value = ${value.toString()}, updated_at = NOW()
         `;
+        return { success: true };
     } catch (e: any) {
         console.error('[AdminDB] updateStat failed:', e.message);
+        return { success: false, error: 'Database update failed' };
     }
 }
 
 // ─── DYNO LEADERBOARD ─────────────────────────────────────────────────────────
 
 export async function getLeaderboardFromDB(): Promise<DynoEntry[]> {
+    if (!process.env.POSTGRES_URL) return DEFAULT_LEADERBOARD;
     try {
         const { rows } = await sql`
             SELECT rank, bike, owner, mods, gain, total
@@ -91,27 +106,52 @@ export async function getLeaderboardFromDB(): Promise<DynoEntry[]> {
     }
 }
 
-export async function upsertLeaderboardEntryInDB(entry: DynoEntry): Promise<void> {
+export async function upsertLeaderboardEntryInDB(entry: DynoEntry): Promise<{ success: boolean; error?: string }> {
+    const session = getVerifiedAdminSession();
+    if (!session.valid) {
+        return { success: false, error: 'Unauthorized admin session' };
+    }
+
+    const rank = Number(entry.rank);
+    if (!Number.isInteger(rank) || rank < 1 || rank > 50) {
+        return { success: false, error: 'Invalid leaderboard rank' };
+    }
+
+    const bike = sanitizePlainText(entry.bike, 100);
+    const owner = sanitizePlainText(entry.owner, 80);
+    const mods = sanitizePlainText(entry.mods, 160);
+    const gain = sanitizePlainText(entry.gain, 40);
+    const total = sanitizePlainText(entry.total, 40);
+
+    if (!bike || !owner) {
+        return { success: false, error: 'Bike and owner are required' };
+    }
+
+    if (!process.env.POSTGRES_URL) return { success: true };
+
     try {
         await sql`
             INSERT INTO motofit_dyno_leaderboard (rank, bike, owner, mods, gain, total, updated_at)
-            VALUES (${entry.rank}, ${entry.bike}, ${entry.owner}, ${entry.mods}, ${entry.gain}, ${entry.total}, NOW())
+            VALUES (${rank}, ${bike}, ${owner}, ${mods}, ${gain}, ${total}, NOW())
             ON CONFLICT (rank) DO UPDATE SET
-                bike = ${entry.bike},
-                owner = ${entry.owner},
-                mods = ${entry.mods},
-                gain = ${entry.gain},
-                total = ${entry.total},
+                bike = ${bike},
+                owner = ${owner},
+                mods = ${mods},
+                gain = ${gain},
+                total = ${total},
                 updated_at = NOW()
         `;
+        return { success: true };
     } catch (e: any) {
         console.error('[AdminDB] upsertLeaderboardEntry failed:', e.message);
+        return { success: false, error: 'Database update failed' };
     }
 }
 
 // ─── FEATURED PROJECTS ────────────────────────────────────────────────────────
 
 export async function getProjectsFromDB(): Promise<ProjectEntry[]> {
+    if (!process.env.POSTGRES_URL) return DEFAULT_PROJECTS;
     try {
         const { rows } = await sql`
             SELECT name, date, status, type
@@ -126,20 +166,37 @@ export async function getProjectsFromDB(): Promise<ProjectEntry[]> {
     }
 }
 
-export async function addProjectToDB(project: ProjectEntry): Promise<void> {
+export async function addProjectToDB(project: ProjectEntry): Promise<{ success: boolean; error?: string }> {
+    const session = getVerifiedAdminSession();
+    if (!session.valid) {
+        return { success: false, error: 'Unauthorized admin session' };
+    }
+
+    const name = sanitizePlainText(project.name, 100);
+    const date = sanitizePlainText(project.date, 40);
+    const status = sanitizePlainText(project.status, 40);
+    const type = sanitizePlainText(project.type, 80);
+
+    if (!name || !type) {
+        return { success: false, error: 'Project name and type are required' };
+    }
+
+    if (!process.env.POSTGRES_URL) return { success: true };
+
     try {
         await sql`
             INSERT INTO motofit_featured_projects (name, date, status, type, created_at)
-            VALUES (${project.name}, ${project.date}, ${project.status}, ${project.type}, NOW())
+            VALUES (${name}, ${date}, ${status}, ${type}, NOW())
         `;
-        // Keep max 6 — delete oldest beyond limit
         await sql`
             DELETE FROM motofit_featured_projects
             WHERE id NOT IN (
                 SELECT id FROM motofit_featured_projects ORDER BY created_at DESC LIMIT 6
             )
         `;
+        return { success: true };
     } catch (e: any) {
         console.error('[AdminDB] addProject failed:', e.message);
+        return { success: false, error: 'Database update failed' };
     }
 }

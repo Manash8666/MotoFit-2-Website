@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Badge } from '@/components/ui/graphics/Badge';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Instagram, Play } from 'lucide-react';
+import { Instagram, Play, Camera } from 'lucide-react';
 import { GlassButton } from '@/components/ui/buttons/GlassButton';
 
 type Category = 'All' | 'Superbike Suite' | 'Royal Enfield Transformations' | 'Performance Lab' | 'The Details';
@@ -15,56 +15,56 @@ const galleryItems = [
         name: 'Royal Enfield Interceptor 650',
         image: '/images/gallery/re-interceptor.png',
         category: 'Royal Enfield Transformations',
-        description: 'Full engine rebuild with valve clearance and crankshaft balancing. SEO: royal-enfield-custom-ahmedabad',
+        description: 'Full engine rebuild with valve clearance and crankshaft balancing.',
     },
     {
         id: '2',
         name: 'Kawasaki Ninja H2',
         image: '/images/gallery/ninja-h2.png',
         category: 'Superbike Suite',
-        description: 'Dyno tuning session. 210HP verified at rear wheel. SEO: motofit-2-ahmedabad-superbike-service',
+        description: 'Dyno tuning session — 210 HP verified at the rear wheel.',
     },
     {
         id: '3',
         name: 'Custom Cafe Racer',
         image: '/images/gallery/cafe-racer.png',
         category: 'Royal Enfield Transformations',
-        description: 'Ground-up cafe racer build on vintage frame. SEO: chandkheda-bike-garage-gallery',
+        description: 'Ground-up cafe racer build on a vintage frame.',
     },
     {
         id: '4',
         name: 'Triumph Street Triple RS',
         image: '/images/gallery/triumph-street.png',
         category: 'Performance Lab',
-        description: 'ECU remap + Akrapovic full system. +18HP gain. SEO: ecu-tuning-workshop-gujarat',
+        description: 'ECU remap and Akrapovic full system calibration (+18 HP gain).',
     },
     {
         id: '5',
         name: 'KTM Duke 390',
         image: '/images/gallery/ktm-duke.png',
         category: 'Performance Lab',
-        description: 'Post-crash chassis realignment and engine service. SEO: bike-repair-chandkheda',
+        description: 'Post-crash chassis alignment and engine overhaul.',
     },
     {
         id: '6',
         name: 'Ducati Scrambler 800',
         image: '/images/gallery/ducati-scrambler.png',
         category: 'Superbike Suite',
-        description: 'Scrambler conversion with high-mount exhaust and flat seat. SEO: ducati-service-ahmedabad',
+        description: 'Scrambler conversion with high-mount exhaust and custom flat seat.',
     },
     {
         id: '7',
-        name: 'Bajaj Pulsar NS 200 - Bore Up Build',
+        name: 'Bajaj Pulsar NS 200 — Bore Up Build',
         image: '/images/gallery/pulsar-engine.png',
         category: 'Performance Lab',
-        description: 'Engine bore-up from 200CC to 230CC. Big bore kit installation. SEO: pulsar-modification-ahmedabad',
+        description: '200cc to 235cc big-bore kit installation and timing tuning.',
     },
     {
         id: '8',
         name: 'Carbon Fiber Detailing',
         image: '/images/gallery/carbon-fiber.png',
         category: 'The Details',
-        description: 'Macro shot of custom carbon fiber layups. SEO: bike-detailing-ahmedabad',
+        description: 'Close-up of custom carbon fiber bodywork layups.',
     },
 ];
 
@@ -78,7 +78,7 @@ export default function GalleryPage() {
         : galleryItems.filter(item => item.category === activeCategory);
 
     return (
-        <main className="min-h-screen bg-[#050505] pt-24 pb-12 relative overflow-hidden">
+        <main id="main-content" className="min-h-screen bg-[#050505] pt-24 pb-12 relative overflow-hidden">
             {/* Background Texture */}
             <div className="absolute inset-0 opacity-10 bg-[url('/textures/carbon-fibre.png')] pointer-events-none" />
 
@@ -92,8 +92,8 @@ export default function GalleryPage() {
                     <p className="text-gray-400 text-lg md:text-xl max-w-3xl mx-auto mb-8 font-light">
                         From the Lab to the Road. Witness the precision of Ahmedabad’s #1 bike customization hub. Every photo here is a machine we’ve perfected.
                     </p>
-                    <GlassButton variant="orange" className="mx-auto" onClick={() => window.location.href = "tel:+917259625881"}>
-                        📸 Want your bike featured? Book a Pro-Service
+                    <GlassButton variant="orange" className="mx-auto" onClick={() => window.location.href = "tel:+917259625881"} icon={<Camera size={16} />} iconPosition="left">
+                        Want your bike featured? Book a Service
                     </GlassButton>
                 </div>
 

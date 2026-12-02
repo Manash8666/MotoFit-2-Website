@@ -54,8 +54,9 @@ export function Tag({
       <span>{children}</span>
       {onRemove && (
         <button
+          type="button"
           onClick={onRemove}
-          className="ml-1 text-current hover:opacity-70 transition-opacity focus:outline-none"
+          className="ml-1 text-current hover:opacity-70 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5e1a] rounded"
           aria-label="Remove tag"
         >
           ✕

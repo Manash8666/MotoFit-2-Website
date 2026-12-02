@@ -43,8 +43,10 @@ export default function HoloLauncher({ onOpen }: HoloLauncherProps) {
     return (
         <div className="fixed bottom-0 right-0 z-40 w-[80px] h-[100px] sm:w-[100px] sm:h-[125px] pointer-events-none">
             {/* Interactive Area */}
-            <div
-                className="absolute bottom-0 right-0 w-full h-full pointer-events-auto cursor-pointer"
+            <button
+                type="button"
+                aria-label="Open Mansi AI Service Advisor chat"
+                className="absolute bottom-0 right-0 w-full h-full pointer-events-auto cursor-pointer bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00d1ff] rounded-t-2xl"
                 onClick={handleClick}
             >
                 <MansiHologram imageSrc={imageSrc} mousePosition={mousePos} />
@@ -66,9 +68,9 @@ export default function HoloLauncher({ onOpen }: HoloLauncherProps) {
                     )}
                 </AnimatePresence>
 
-                {/* Floor Light (Static Glow) */}
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 w-3/4 h-4 bg-cyan-500/40 blur-xl rounded-[100%]" />
-            </div>
+                {/* Floor Light (Subtle Stage Indicator) */}
+                <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 w-2/3 h-2 bg-cyan-500/25 blur-md rounded-full" />
+            </button>
         </div>
     );
 }

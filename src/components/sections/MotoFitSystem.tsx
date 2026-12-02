@@ -23,7 +23,7 @@ export default function MotoFitSystem() {
             {/* Hero Section */}
             <section className="container mx-auto px-4 md:px-8 relative z-10 max-w-4xl space-y-6">
                 <Badge variant="orange" glow className="mb-4">OPERATING SYSTEM v2.0</Badge>
-                <h1 className="h1 text-transparent bg-clip-text bg-gradient-to-r from-[#ff5e1a] to-[#ff8a3d]">
+                <h1 className="h1 text-[#ff5e1a]">
                     THE MOTOFIT SYSTEM
                 </h1>
                 <p className="body-lg text-[#999999] max-w-2xl leading-relaxed">

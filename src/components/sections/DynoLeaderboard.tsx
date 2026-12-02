@@ -19,9 +19,9 @@ export default function DynoLeaderboard({ leaderboard }: Props) {
             <div className="container mx-auto px-4 md:px-8 relative z-10">
                 <div className="flex flex-col md:flex-row justify-between items-end mb-12">
                     <div>
-                        <Badge variant="orange" className="mb-4" glow>Live Dyno Data</Badge>
-                        <h2 className="text-4xl md:text-6xl font-black text-white uppercase leading-[0.9]">
-                            The <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#ff5e1a] to-[#ff8a3d]">Wall of Power</span>
+                        <Badge variant="orange" className="mb-4">Dyno Telemetry</Badge>
+                        <h2 className="text-3xl md:text-5xl font-bold text-white uppercase leading-tight">
+                            The <span className="text-[#ff5e1a]">Wall of Power</span>
                         </h2>
                     </div>
                     <div className="text-right">
@@ -79,8 +79,8 @@ export default function DynoLeaderboard({ leaderboard }: Props) {
                                                 </div>
                                             </td>
                                             <td className="p-6 text-right">
-                                                <div className="font-mono font-bold text-[#ff5e1a] text-xl">{entry.total}</div>
-                                                <div className="text-xs text-green-500 font-mono">{entry.gain}</div>
+                                                <div className="font-mono font-bold text-[#ff5e1a] text-xl tabular-nums">{entry.total}</div>
+                                                <div className="text-xs text-green-500 font-mono tabular-nums">{entry.gain}</div>
                                             </td>
                                         </motion.tr>
                                     ))}

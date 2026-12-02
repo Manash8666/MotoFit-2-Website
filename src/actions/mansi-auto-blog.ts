@@ -2,17 +2,19 @@
 
 import OpenAI from 'openai';
 import { sql } from '@vercel/postgres';
+import { sanitizeBlogHtml, sanitizePlainText } from '@/lib/security/sanitize';
+import { checkRateLimit, getCallerIdentifier } from '@/lib/security/rate-limit';
 
-// High-resolution, SEO-compliant motorcycle workshop and superbike photography
+// Guaranteed local high-resolution motorcycle photography (zero broken third-party 404s)
 const CURATED_IMAGES: Record<string, string> = {
     oil: "/images/parts/motul_oil.jpg",
-    engine: "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1200&q=80",
-    dyno: "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=1200&q=80",
+    engine: "/images/gallery/pulsar-engine.png",
+    dyno: "/images/genres/superbikes.jpg",
     exhaust: "/images/parts/titanium_exhaust.jpg",
-    suspension: "https://images.unsplash.com/photo-1558980664-769d59546b3d?auto=format&fit=crop&w=1200&q=80",
-    accident: "https://images.unsplash.com/photo-1571188654249-7a9021e06915?auto=format&fit=crop&w=1200&q=80",
-    rebuild: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1200&q=80",
-    default: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1200&q=80"
+    suspension: "/images/gallery/ktm-duke.png",
+    accident: "/images/gallery/triumph-street.png",
+    rebuild: "/images/gallery/re-interceptor.png",
+    default: "/images/hero/ducati-panigale.png",
 };
 
 function pickBestImage(topic: string): string {
@@ -25,131 +27,138 @@ function pickBestImage(topic: string): string {
     return CURATED_IMAGES.default;
 }
 
-/**
- * 📈 Upgraded Mansi Blog Engine
- * Powered by:
- * - EdoStra/Marketing-for-Founders (Founder authority, technical differentiation, social proof)
- * - coreyhaines31/marketingskills (PAS, Hook-Story-Offer, Skimmability, Conversion CTAs, Featured Snippet targeting)
- * - Qwen 2.5/3 + DeepSeek-V3 + Gemini Multi-Model Chain
- */
-export async function generateTrendingBlog(topic: string) {
+export async function generateTrendingBlog(rawTopic: string) {
+    const caller = getCallerIdentifier();
+    const limit = checkRateLimit('blog-gen', caller, 3, 15 * 60 * 1000);
+    if (!limit.allowed) {
+        return { success: false, error: `Rate limit active. Please wait ${limit.retryAfterSec}s before generating another article.` };
+    }
+
+    const topic = sanitizePlainText(rawTopic, 200);
+    if (!topic || topic.length < 5) {
+        return { success: false, error: 'Please provide a valid motorcycle engineering topic.' };
+    }
+
     const bestImageUrl = pickBestImage(topic);
 
     const prompt = `
 # SYSTEM ROLE:
-You are Mansi, the sharp, 22-year-old Gujarati digital mechanic at MotoFit 2 in Chandkheda, Ahmedabad, co-authoring with Akshat Mohanty (Master Mechanical Engineer & Founder).
+You are Mansi, the sharp 22-year-old Gujarati mechanic at MotoFit 2 in Chandkheda, Ahmedabad, co-authoring with Akshat Mohanty (Mechanical Engineer & Founder).
 
 # MISSION:
-Write an authoritative, high-converting, 900+ word engineering blog post about: "${topic}".
-Follow the proven frameworks from "Marketing for Founders" and "marketingskills":
-1. HOOK: Visceral, provocative opening exposing common roadside mechanic myths and costly mistakes.
-2. FEATURED SNIPPET BOX (<div style="background: rgba(255, 94, 26, 0.08); border-left: 4px solid #ff5e1a; padding: 1rem; margin: 1.5rem 0;">): A concise 50-word TL;DR answering the core search intent for Google's featured snippet.
-3. PROBLEM & AGITATION (PAS Framework): Explain why delaying this repair or using roadside "jugaad" (loose hammering, cheap 20W40 oil, fake spark plugs) causes 10x more damage under Ahmedabad's brutal 45°C summer heat and New CG Road construction dust.
-4. ENGINEERING BREAKDOWN: Deep, precise technical explanation with exact specs:
-   - Torque values in Nm (e.g., 12 Nm, 25 Nm)
-   - Tolerances in mm (e.g., 0.05 mm, 0.10 mm feeler gauge clearance)
-   - Fluid viscosities (e.g., Motul 300V 15W50 ester core)
-   - Real chassis / dyno metrics from our Dynojet 250i bay.
-5. LOCAL CONTEXT: Relate directly to Ahmedabad roads (SG Highway high-speed wobble, Visat junction traffic thermal soak, monsoon water wading).
-6. SOCIAL PROOF: Mention real builds at MotoFit 2 (like our 235cc Big Bore Pulsar NS 200, RE 650 Twins valve shimming, or KTM 390 heat optimization).
-7. HIGH-CONVERTING FOUNDER CTA BOX (<div style="background: #111; border: 1px solid #ff5e1a; border-radius: 12px; padding: 1.5rem; margin-top: 2.5rem; text-align: center;">):
-   - Mention the 1-Year Engine Guarantee.
-   - Highlight the active 5% discount code: <strong>MOTOFIT-RIDER-5</strong>.
-   - Include a direct link to WhatsApp: <a href="https://wa.me/917259625881?text=Hi%20Akshat,%20I%20read%20your%20blog%20about%20${encodeURIComponent(topic)}%20and%20want%20to%20book%20an%20inspection%20with%20code%20MOTOFIT-RIDER-5" style="display: inline-block; background: #ff5e1a; color: white; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 10px;">WhatsApp Akshat to Book (+91 72596 25881)</a>
-   - Mention workshop address: Shop No 9, Kirtan Complex, Chandkheda, Ahmedabad.
-8. FAQ SECTION: 3 structured questions and answers at the end.
+Write an authoritative, 900+ word motorcycle engineering blog post about: "${topic}".
+Structure:
+1. Opening hook exposing common roadside mechanic myths and costly mistakes.
+2. Summary Callout (<div style="background: rgba(255, 94, 26, 0.08); border-left: 4px solid #ff5e1a; padding: 1rem; margin: 1.5rem 0;">): A concise 50-word TL;DR answering the core technical question.
+3. Problem & Root Cause: Explain why delaying maintenance or using roadside "jugaad" (loose hammering, counterfeit 20W40 oil, fake spark plugs) causes 10x more damage in Ahmedabad's 45°C summer heat and dust.
+4. Engineering Breakdown: Precise technical explanation with exact specs (Torque in Nm, tolerances in mm, Motul 300V / 7100 viscosities, Dynojet 250i metrics).
+5. Local Context: Relate directly to Ahmedabad roads (SG Highway, New CG Road, Visat circle thermal soak, monsoon riding).
+6. Workshop Proof: Reference MotoFit 2 builds (235cc Big Bore Pulsar NS 200, RE 650 Twins valve shimming, KTM 390 heat optimization).
+7. Workshop Booking Box (<div style="background: #111; border: 1px solid #ff5e1a; border-radius: 12px; padding: 1.5rem; margin-top: 2.5rem; text-align: center;">):
+   - Mention the 1-Year Engine Guarantee on full overhauls.
+   - Highlight code <strong>MOTOFIT-RIDER-5</strong> (5% off service).
+   - Direct link: <a href="https://wa.me/917259625881?text=Hi%20Akshat,%20I%20read%20your%20blog%20about%20${encodeURIComponent(topic)}%20and%20want%20to%20book%20an%20inspection%20with%20code%20MOTOFIT-RIDER-5" style="display: inline-block; background: #ff5e1a; color: white; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 10px;">WhatsApp Akshat to Book (+91 72596 25881)</a>
+   - Mention Shop No 9, Kirtan Complex, Chandkheda, Ahmedabad.
+8. FAQ Section: 3 structured Q&As at the end.
 
 # FORMATTING:
-Return ONLY a valid JSON object matching this schema exactly (no markdown code fences around the JSON):
+Return ONLY a valid JSON object matching this schema exactly (no markdown code fences around the JSON, and NEVER use raw **markdown** inside HTML strings — use <strong> instead):
 {
-  "title": "A high-CTR, aggressive engineering title (under 65 chars)",
-  "excerpt": "A magnetic 2-sentence hook highlighting the mechanical stakes and solution",
-  "tags": ["3-5 targeted SEO tags"],
+  "title": "Clear engineering title (under 65 chars)",
+  "excerpt": "Concise 2-sentence mechanical summary",
+  "tags": ["3-5 targeted tags"],
   "image": "${bestImageUrl}",
-  "content": "The full clean HTML string with <h2>, <h3>, <p>, <ul>, <li>, and the styled boxes above"
+  "content": "Clean semantic HTML string with <h2>, <h3>, <p>, <ul>, <li>"
 }`;
 
     const apiKey = process.env.OPENROUTER_API_KEY;
-    if (!apiKey) throw new Error("Missing LLM API Key");
+    if (!apiKey) {
+        return { success: false, error: 'Blog generation service is not configured.' };
+    }
 
     const client = new OpenAI({
         baseURL: "https://openrouter.ai/api/v1",
         apiKey,
-        defaultHeaders: { "HTTP-Referer": "https://motofit.in", "X-Title": "MotoFit Marketing Blog Engine" }
+        timeout: 20000,
+        maxRetries: 0,
+        defaultHeaders: { "HTTP-Referer": "https://motofit2.in", "X-Title": "MotoFit Blog Engine" },
     });
 
-    // Multi-Model Fallback Chain featuring DeepSeek-V3 and Qwen
     const MODEL_CHAIN = [
+        "deepseek/deepseek-chat",
+        "qwen/qwen-2.5-72b-instruct",
         "google/gemini-2.0-flash-001",
-        "deepseek/deepseek-chat", // DeepSeek-V3
-        "qwen/qwen-2.5-72b-instruct", // Qwen 2.5
-        "openai/gpt-4o-mini"
+        "openai/gpt-4o-mini",
     ];
 
-    let lastError: string = "Unknown error";
+    let lastError = "Generation service busy";
 
     for (const model of MODEL_CHAIN) {
         try {
-            console.log(`[Marketing Blog Engine] 🚀 Generating via: ${model} | Topic: ${topic}`);
             const completion = await client.chat.completions.create({
                 model,
                 messages: [{ role: "system", content: prompt }],
-                temperature: 0.75,
-                max_tokens: 3800,
-                response_format: { type: "json_object" }
+                temperature: 0.72,
+                max_tokens: 3400,
+                response_format: { type: "json_object" },
             });
 
             let reply = completion.choices[0]?.message?.content;
-            if (!reply) throw new Error("No payload returned from generator");
+            if (!reply) throw new Error("Empty generator response");
 
-            // Strip any <think> tags if originating from reasoning models
             reply = reply.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-
-            // Parse JSON
             const data = JSON.parse(reply);
 
-            // Ensure data consistency
-            const slug = (data.title || topic)
+            const cleanTitle = sanitizePlainText(data.title || topic, 120);
+            const cleanExcerpt = sanitizePlainText(data.excerpt || '', 300);
+            const safeHtml = sanitizeBlogHtml(typeof data.content === 'string' ? data.content : '');
+
+            if (!cleanTitle || !safeHtml) {
+                throw new Error('Incomplete article payload');
+            }
+
+            const slug = cleanTitle
                 .toLowerCase()
                 .replace(/[^a-z0-9]+/g, '-')
                 .replace(/(^-|-$)+/g, '');
 
             const date = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-            const wordCount = data.content ? data.content.split(/\s+/).length : 850;
-            const readTime = Math.ceil(wordCount / 200) + " min read";
+            const wordCount = safeHtml.split(/\s+/).length;
+            const readTime = Math.max(3, Math.ceil(wordCount / 200)) + " min read";
             const author = "Mansi & Akshat Mohanty";
+            const safeTags = Array.isArray(data.tags)
+                ? data.tags.slice(0, 5).map((t: unknown) => sanitizePlainText(t, 32)).filter(Boolean)
+                : ['MotoFit 2', 'Engineering', 'Ahmedabad'];
 
-            // Save to Neon Postgres
-            await sql`
-                INSERT INTO mansi_blogs (slug, title, excerpt, author, date, read_time, image, tags, content)
-                VALUES (
-                    ${slug}, 
-                    ${data.title}, 
-                    ${data.excerpt}, 
-                    ${author}, 
-                    ${date}, 
-                    ${readTime}, 
-                    ${data.image || bestImageUrl}, 
-                    ${JSON.stringify(data.tags || ['MotoFit 2', 'Engineering', 'Ahmedabad'])}, 
-                    ${data.content}
-                )
-                ON CONFLICT (slug) DO UPDATE SET
-                    title = EXCLUDED.title,
-                    excerpt = EXCLUDED.excerpt,
-                    content = EXCLUDED.content,
-                    tags = EXCLUDED.tags;
-            `;
+            if (process.env.POSTGRES_URL) {
+                await sql`
+                    INSERT INTO mansi_blogs (slug, title, excerpt, author, date, read_time, image, tags, content)
+                    VALUES (
+                        ${slug},
+                        ${cleanTitle},
+                        ${cleanExcerpt},
+                        ${author},
+                        ${date},
+                        ${readTime},
+                        ${bestImageUrl},
+                        ${JSON.stringify(safeTags)},
+                        ${safeHtml}
+                    )
+                    ON CONFLICT (slug) DO UPDATE SET
+                        title = EXCLUDED.title,
+                        excerpt = EXCLUDED.excerpt,
+                        content = EXCLUDED.content,
+                        image = EXCLUDED.image,
+                        tags = EXCLUDED.tags;
+                `;
+            }
 
-            console.log(`[Marketing Blog Engine] ✅ Successfully Published & Synced: /blog/${slug}`);
-            return { success: true, slug, title: data.title };
-
+            return { success: true, slug, title: cleanTitle };
         } catch (e: any) {
-            lastError = e.message || String(e);
-            console.warn(`[Marketing Blog Engine] Model ${model} failed: ${lastError}. Trying next...`);
-            await new Promise(r => setTimeout(r, 600));
+            lastError = e?.message || String(e);
+            console.warn(`[Blog Engine] Model ${model} failed: ${lastError}`);
         }
     }
 
-    console.error("[Marketing Blog Engine] All models failed. Last error:", lastError);
-    return { success: false, error: lastError };
+    return { success: false, error: 'Could not synthesize blog post right now. Please try again shortly.' };
 }

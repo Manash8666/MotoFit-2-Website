@@ -29,7 +29,7 @@ const Card = React.forwardRef<
     ),
     glass: cn(
       'bg-white/5 backdrop-blur-md border border-white/10',
-      'hover:bg-white/10 hover:border-white/20 transition-all duration-300'
+      'hover:bg-white/10 hover:border-white/20 transition-colors duration-300'
     ),
     metal: cn(
       'bg-gradient-to-br from-[#1a1a1a] to-[#050505] border border-[#333]',
@@ -37,10 +37,9 @@ const Card = React.forwardRef<
       'hover:shadow-[inset_0_1px_0_rgba(255,94,26,0.3)] transition-shadow duration-300'
     ),
     hologram: cn(
-      'bg-gradient-to-br from-[#00d1ff]/5 via-transparent to-[#ff5e1a]/5',
-      'border border-transparent',
-      'hover:border-[#00d1ff]/30 hover:shadow-[0_0_30px_rgba(0,209,255,0.1)]',
-      'transition-all duration-300 relative overflow-hidden'
+      'bg-[#0e0e0e] border border-[#242424]',
+      'hover:border-[#00d1ff]/40',
+      'transition-colors duration-300 relative overflow-hidden'
     ),
     border: cn(
       'bg-transparent border border-[#1a1a1a]',
@@ -50,8 +49,8 @@ const Card = React.forwardRef<
 
   const hoverEffects = {
     spotlight: 'group',
-    glow: 'hover:shadow-lg hover:shadow-[#ff5e1a]/10',
-    lift: 'hover:-translate-y-1 hover:shadow-xl transition-transform duration-300',
+    glow: 'hover:border-[#ff5e1a]/50 transition-colors duration-300',
+    lift: 'hover:-translate-y-0.5 hover:shadow-xl transition-transform duration-300',
     none: '',
   };
 
@@ -62,7 +61,7 @@ const Card = React.forwardRef<
         'relative rounded-xl p-6 overflow-hidden',
         variants[variant],
         hoverEffects[hoverEffect],
-        hoverEffect === 'spotlight' && 'transition-all duration-300 hover:border-[#333]',
+        hoverEffect === 'spotlight' && 'transition-colors duration-300 hover:border-[#333]',
         className
       )}
       {...props}
@@ -71,7 +70,7 @@ const Card = React.forwardRef<
         <Spotlight
           color={spotlightColor}
           size={200}
-          intensity={0.15}
+          intensity={0.12}
           blur={60}
           springOptions={{ bounce: 0, damping: 25, stiffness: 200 }}
           className="opacity-0 group-hover:opacity-100"
@@ -79,10 +78,7 @@ const Card = React.forwardRef<
       )}
 
       {variant === 'hologram' && (
-        <>
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent animate-scan" />
-          <div className="absolute -top-1/2 -left-1/2 w-full h-full bg-gradient-to-br from-[#00d1ff]/10 via-transparent to-transparent blur-3xl" />
-        </>
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#00d1ff]/40 to-transparent" />
       )}
 
       <div className="relative z-10">{children}</div>
@@ -132,8 +128,8 @@ const CardTitle = React.forwardRef<
     default: 'text-white',
     gradient: cn(
       gradient === 'orange'
-        ? 'bg-gradient-to-r from-[#ff5e1a] to-[#ff8a3d] bg-clip-text text-transparent'
-        : 'bg-gradient-to-r from-[#00d1ff] to-[#33dcff] bg-clip-text text-transparent'
+        ? 'text-[#ff5e1a]'
+        : 'text-[#00d1ff]'
     ),
     glow: cn(
       'text-white',

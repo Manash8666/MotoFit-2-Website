@@ -168,16 +168,18 @@ export class MansiLettaMemory {
             }
         }
 
-        // 2. Detect Motorcycle Models
+        // 2. Detect Motorcycle & Scooter Models
         const bikePatterns = [
-            /(?:bullet|classic 350|hunter|meteor|interceptor|continental gt|himalayan|guerrilla)/i,
-            /(?:duke 390|duke 250|duke 200|rc 390|rc 200|adv 390)/i,
-            /(?:pulsar ns ?200|pulsar 220|pulsar n160|rs ?200|dominar 400)/i,
-            /(?:r15|mt-?15|aerox|fz|rayzr|rx ?100)/i,
-            /(?:activa 6g|activa 125|jupiter 125|access 125|ntorq)/i,
-            /(?:speed 400|scrambler 400x|street triple|tiger)/i,
-            /(?:ninja 300|ninja 650|z900|zx-?10r)/i,
-            /(?:jawa 42|yezdi scrambler|yezdi adventure|yezdi roadster)/i
+            /(?:bullet|classic\s*350|hunter\s*350|meteor\s*350|super\s*meteor|shotgun\s*650|interceptor\s*650|continental\s*gt\s*650?|gt\s*650|himalayan\s*450|himalayan\s*411|himalayan|guerrilla\s*450)/i,
+            /(?:duke\s*390|duke\s*250|duke\s*200|rc\s*390|rc\s*200|adv\s*390|390\s*adventure)/i,
+            /(?:pulsar\s*ns\s*200|pulsar\s*220|pulsar\s*n160|pulsar\s*150|rs\s*200|dominar\s*400|dominar\s*250)/i,
+            /(?:r15|mt-?15|aerox|fz|rayzr|rx\s*100|rx100)/i,
+            /(?:activa\s*6g|activa\s*125|activa|jupiter\s*125|jupiter|access\s*125|access|ntorq|burgman|dio)/i,
+            /(?:splendor|shine|unicron|unicorn|hornet|cb\s*350|hness|highness|xpulse)/i,
+            /(?:apache\s*rtr|apache|rr\s*310|ronin|gixxer|hayabusa)/i,
+            /(?:speed\s*400|scrambler\s*400x|street\s*triple|tiger)/i,
+            /(?:ninja\s*300|ninja\s*650|z900|zx-?10r|panigale|ducati\s*scrambler)/i,
+            /(?:jawa\s*42|yezdi\s*scrambler|yezdi\s*adventure|yezdi\s*roadster)/i
         ];
 
         for (const pattern of bikePatterns) {
@@ -192,7 +194,9 @@ export class MansiLettaMemory {
         const issuePatterns = [
             'white smoke', 'black smoke', 'wobble', 'chain sound', 'tappet noise',
             'overheating', 'hard gear', 'clutch slipping', 'starting trouble',
-            'starting problem', 'brake spongy', 'oil leak', 'accident damage'
+            'starting problem', 'brake spongy', 'oil leak', 'accident damage',
+            'mileage drop', 'low pickup', 'fork seal', 'battery dead', 'cvt', 'shudder',
+            'e20', 'rust', 'stalling', 'cluster flicker'
         ];
 
         for (const issue of issuePatterns) {
