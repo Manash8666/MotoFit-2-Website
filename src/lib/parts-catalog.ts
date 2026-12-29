@@ -185,9 +185,11 @@ export function getDepartmentMeta(deptId: string): DepartmentMeta {
 }
 
 /**
- * Resolves the highest-specificity studio product photo for any item's Product Type.
+ * Resolves an exact matching raster studio photo for a product's type.
+ * Returns null when a category uses custom studio vector hardware artwork instead
+ * so a product never displays a mismatched photo (e.g. engine oil on riding gloves).
  */
-export function getPartImage(part: PartCatalogItem): string {
+export function getPartImage(part: PartCatalogItem): string | null {
     const t = part.type;
     switch (t) {
         case 'Exhaust / Silencer':
@@ -222,7 +224,6 @@ export function getPartImage(part: PartCatalogItem): string {
         case 'Hazard / Electrical Module':
         case 'Horn':
         case 'Wiring / Switch Accessory':
-        case 'Electronics / Navigation':
             return '/images/parts-ai/electrical-horn-flasher.jpg';
 
         case 'Seat & Seat Cover':
@@ -233,15 +234,7 @@ export function getPartImage(part: PartCatalogItem): string {
         case 'Handlebar Riser':
         case 'Handlebar / Riser':
         case 'Handle Grip':
-        case 'Mirror':
             return '/images/parts-ai/handlebar-risers-controls.jpg';
-
-        case 'Mobile Holder':
-        case 'Mounts & Chargers':
-        case 'Mounts & Clamps':
-        case 'Helmet Bluetooth':
-        case 'Motorcycle Speaker':
-            return '/images/parts-ai/handlebar-risers-controls-v2.jpg';
 
         case 'Footrest':
         case 'Clutch & Brake Levers':
@@ -259,45 +252,15 @@ export function getPartImage(part: PartCatalogItem): string {
         case 'Tail Tidy':
             return '/images/parts-ai/top-rack-saddle-stay.jpg';
 
-        case 'Top Box':
-        case 'Saddle Bags':
-        case 'Tank Bags':
-        case 'Bags / Luggage':
-        case 'Jerry Can':
-        case 'Bottle Holder':
-        case 'Body Cover':
-            return '/images/genres/touring.jpg';
-
-        case 'Custom Tank / Cover':
-        case 'Windshield / Visor':
-        case 'Fairing / Body Panel':
-        case 'Mud Guard / Fender':
-        case 'Tron Kit':
-        case 'Wind Deflector':
-        case 'Winglet':
-        case 'Sticker / PPF / Lamination':
-        case 'Tank Pads & Straps':
-        case 'Flag Rod / Antenna':
-        case 'Disc Cover':
-            return '/images/gallery/cafe-racer.png';
-
-        case 'Alloy Wheel':
         case 'Motorcycle Tyre':
-        case 'Bike Lock':
         case 'Tyre Inflator':
         case 'Puncture / Tire Repair Kit':
             return '/images/parts/pirelli_tyre.jpg';
 
-        case 'Accessory Combo':
-        case 'Riding Gloves':
-        case 'Helmet':
-        case 'Riding Gear':
-        case 'Riding Shoes':
-        case 'Riding Mask':
         case 'Maintenance & Care':
-        case 'Performance / Air Filter':
-        case 'Motorcycle Accessory / Spare Part':
+            return '/images/parts/motul_oil.jpg';
+
         default:
-            return getDepartmentMeta(part.dept).bannerImage;
+            return null;
     }
 }

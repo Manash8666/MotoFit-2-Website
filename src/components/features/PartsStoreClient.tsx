@@ -34,13 +34,13 @@ import {
     DepartmentId,
     formatINR,
     getDepartmentMeta,
-    getPartImage,
 } from '@/lib/parts-catalog';
 import type { PublicOrderTrackingView } from '@/lib/parts-orders';
 import { PartDepartmentIcon } from './parts/PartDepartmentIcon';
 import { PartQuickViewModal } from './parts/PartQuickViewModal';
 import { PartsCartDrawer, CartItem } from './parts/PartsCartDrawer';
 import { TrackOrderModal } from './parts/TrackOrderModal';
+import { PartVisualMedia } from './parts/PartVisualMedia';
 
 const CART_STORAGE_KEY = 'motofit_parts_cart_v1';
 const ORDERS_STORAGE_KEY = 'motofit_recent_orders_v1';
@@ -925,7 +925,6 @@ export default function PartsStoreClient() {
                             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                                 {paginatedParts.map((part) => {
                                     const deptMeta = getDepartmentMeta(part.dept);
-                                    const cardImage = getPartImage(part);
                                     const inCartQty = cartQtyById.get(part.id) || 0;
                                     const previewFitments = part.fitment.slice(0, 2);
                                     const extraFitments = part.fitment.length - previewFitments.length;
@@ -943,12 +942,9 @@ export default function PartsStoreClient() {
                                                     aria-label={`Inspect ${part.name}`}
                                                     className="relative w-full aspect-[4/3] bg-[#0c0d10] block overflow-hidden border-b border-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5e1a]"
                                                 >
-                                                    <Image
-                                                        src={cardImage}
-                                                        alt={part.name}
-                                                        fill
+                                                    <PartVisualMedia
+                                                        part={part}
                                                         sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                                                        className="object-cover"
                                                     />
                                                     <div className="absolute inset-0 bg-gradient-to-t from-[#0b0c10]/90 via-transparent to-black/30" />
                                                     <div className="absolute top-3 left-3 flex items-center gap-1.5">
@@ -1102,13 +1098,7 @@ export default function PartsStoreClient() {
                                                     <td className="py-3 px-4 max-w-md">
                                                         <div className="flex items-center gap-3">
                                                             <div className="relative w-12 h-9 rounded-lg overflow-hidden border border-white/10 bg-[#0c0d10] shrink-0">
-                                                                <Image
-                                                                    src={getPartImage(part)}
-                                                                    alt={part.name}
-                                                                    fill
-                                                                    sizes="48px"
-                                                                    className="object-cover"
-                                                                />
+                                                                <PartVisualMedia part={part} sizes="48px" compact />
                                                             </div>
                                                             <div className="min-w-0">
                                                                 <button

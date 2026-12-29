@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Image from 'next/image';
 import {
     X,
     Trash2,
@@ -19,10 +18,10 @@ import {
 import {
     PartCatalogItem,
     formatINR,
-    getPartImage,
     AHMEDABAD_PARTS_AREAS,
 } from '@/lib/parts-catalog';
 import type { PublicOrderTrackingView } from '@/lib/parts-orders';
+import { PartVisualMedia } from './PartVisualMedia';
 
 export interface CartItem {
     part: PartCatalogItem;
@@ -283,13 +282,7 @@ export function PartsCartDrawer({
                                         <div className="flex items-start justify-between gap-3">
                                             <div className="flex items-start gap-2.5 min-w-0">
                                                 <div className="relative w-12 h-9 rounded-lg overflow-hidden border border-white/10 bg-[#0c0d10] shrink-0">
-                                                    <Image
-                                                        src={getPartImage(part)}
-                                                        alt={part.name}
-                                                        fill
-                                                        sizes="48px"
-                                                        className="object-cover"
-                                                    />
+                                                    <PartVisualMedia part={part} sizes="48px" compact />
                                                 </div>
                                                 <div className="min-w-0">
                                                     <p className="text-[10px] font-mono text-[#00d1ff] uppercase truncate">

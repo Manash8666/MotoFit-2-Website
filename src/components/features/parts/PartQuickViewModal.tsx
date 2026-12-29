@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Image from 'next/image';
 import { X, ShoppingBag, Plus, Minus, MessageCircle, Wrench, CheckCircle2, Tag } from 'lucide-react';
-import { PartCatalogItem, formatINR, getDepartmentMeta, getPartImage } from '@/lib/parts-catalog';
+import { PartCatalogItem, formatINR, getDepartmentMeta } from '@/lib/parts-catalog';
 import { PartDepartmentIcon } from './PartDepartmentIcon';
+import { PartVisualMedia } from './PartVisualMedia';
 
 interface PartQuickViewModalProps {
     part: PartCatalogItem | null;
@@ -39,7 +39,6 @@ export function PartQuickViewModal({
     if (!part) return null;
 
     const deptMeta = getDepartmentMeta(part.dept);
-    const productImage = getPartImage(part);
     const whatsappHref = `https://wa.me/917259625881?text=${encodeURIComponent(
         `Hi MotoFit 2, I want to order / check fitment for your MotoFit 2 product:\nPart: ${part.name}\nSKU: ${part.sku || 'N/A'}\nPrice Listed: ${formatINR(part.price)}\nQuantity: ${qty}`
     )}`;
@@ -88,12 +87,9 @@ export function PartQuickViewModal({
                 <div className="p-5 sm:p-6 space-y-6">
                     <div className="grid grid-cols-1 sm:grid-cols-5 gap-5 items-start">
                         <div className="sm:col-span-2 relative aspect-[4/3] rounded-xl overflow-hidden border border-white/10 bg-[#0c0d10]">
-                            <Image
-                                src={productImage}
-                                alt={part.name}
-                                fill
+                            <PartVisualMedia
+                                part={part}
                                 sizes="(max-width: 640px) 100vw, 260px"
-                                className="object-cover"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
                             <div className="absolute top-2.5 left-2.5">
