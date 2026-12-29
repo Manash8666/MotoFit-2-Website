@@ -20,7 +20,10 @@ export interface PartCatalogItem {
     subTypes: string[];
     brands: string[];
     fitment: string[];
+    basePrice?: number;
+    mrp: number;
     price: number;
+    discountPercent?: number;
     sku: string;
 }
 
@@ -40,7 +43,7 @@ export const DEPARTMENTS: DepartmentMeta[] = [
         description: 'MotoFit 2 slip-ons, full systems, free-flow C/L-bend pipes, DB killers & ceramic wool silencers.',
         accentHex: '#ff5e1a',
         bannerImage: '/images/parts-ai/exhaust-silencer.jpg',
-        installNote: 'Installed at MotoFit 2 Shop No 9 with gasket leak checks and AFR plug inspection.',
+        installNote: 'Installed at MotoFit 2 Kirtan Complex Shop No 9 with gasket leak checks and AFR plug inspection.',
     },
     {
         id: 'Crash Guards & Armor',
@@ -72,7 +75,7 @@ export const DEPARTMENTS: DepartmentMeta[] = [
         description: 'MotoFit 2 aluminum top boxes, saddle stays, magnetic tank bags, rear carriers & jerry can mounts.',
         accentHex: '#38bdf8',
         bannerImage: '/images/parts-ai/top-rack-saddle-stay.jpg',
-        installNote: 'Load-balanced subframe mounting ready for Rajasthan & Ladakh runs.',
+        installNote: 'Load-balanced subframe mounting ready for highway runs.',
     },
     {
         id: 'Cockpit, Mounts & Tech',
@@ -104,7 +107,7 @@ export const DEPARTMENTS: DepartmentMeta[] = [
         description: 'MotoFit 2 full build combos, hyper-flow air filters, Rolon chain kits, helmets, gloves & gear.',
         accentHex: '#ec4899',
         bannerImage: '/images/parts/motul_oil.jpg',
-        installNote: 'Complete kit bundling with MOTOFIT-RIDER-5 discount eligibility.',
+        installNote: 'Backed by uniform 10% MRP discount & tracked sourcing.',
     },
 ];
 
@@ -151,20 +154,20 @@ export const AHMEDABAD_PARTS_AREAS = [
 
 export const AHMEDABAD_PARTS_FAQS = [
     {
-        question: 'Where can I buy motorcycle exhausts, crash guards, fog lights, and seats in Ahmedabad?',
-        answer: 'You can shop all 1,554+ MotoFit 2 motorcycle parts and accessories directly on motofit2.in/parts or visit MotoFit 2, Shop No 9, Kirtan Complex, Nigam Nagar, New CG Road, Chandkheda, Ahmedabad 382424 (+91 72596 25881).',
+        question: 'How do collection, Ahmedabad courier, and payment terms work on MotoFit 2 Parts?',
+        answer: 'All orders carry a uniform 10% discount on revised MRP and have a minimum waiting period of 10–15 days. You can collect orders in person from MotoFit 2, Shop No 9, Kirtan Complex, Chandkheda with PostPaid payment, or opt for Courier anywhere in Ahmedabad with Pre-Paid payment.',
+    },
+    {
+        question: 'How can I track my MotoFit 2 Parts order or courier shipment?',
+        answer: 'When you place an order in the Order Bag on motofit2.in/parts, you immediately receive an Order Tracking ID (MF2-...). Use the Track Shipment button at the top of the Parts Store to follow sourcing, Kirtan Complex readiness, or Ahmedabad courier dispatch & AWB status.',
     },
     {
         question: 'Does the MotoFit 2 Parts Store ship outside Ahmedabad?',
-        answer: 'No. The MotoFit 2 Parts Store is restricted exclusively to Ahmedabad, Gujarat. All parts are available strictly through Shop No 9 Chandkheda counter pickup, local Ahmedabad delivery, or in-bay workshop installation inside Ahmedabad.',
+        answer: 'No. The MotoFit 2 Parts Store operates exclusively inside Ahmedabad, Gujarat — via In-Person Collection at Kirtan Complex Shop No 9 (PostPaid) or Pre-Paid local courier anywhere in Ahmedabad.',
     },
     {
-        question: 'Does MotoFit 2 install exhausts, fog lights, crash guards, and luggage racks in Ahmedabad?',
-        answer: 'Yes. Every part sold at MotoFit 2 Chandkheda includes optional torque-calibrated workshop installation, waterproof relay wiring harnesses without cutting OEM looms, and exhaust gasket seal checks right at Shop No 9.',
-    },
-    {
-        question: 'Which motorcycles and Ahmedabad localities are supported by the MotoFit 2 Parts Store?',
-        answer: 'We stock parts for Royal Enfield (Classic Reborn, Meteor 350, Hunter 350, Himalayan 411/450, Super Meteor 650, Interceptor/GT 650), Jawa, Yezdi, Yamaha R15/MT-15/XSR/Aerox, Honda CB350/Hness, KTM, Hero Xpulse/Xtreme, TVS, Bajaj, Suzuki, Harley X440, and scooters across Chandkheda, Motera, New CG Road, Sabarmati, Gota, SG Highway, Vastrapur, and all Ahmedabad zones.',
+        question: 'Which motorcycles and Ahmedabad areas are covered by MotoFit 2 Parts Store?',
+        answer: 'We carry 1,554+ parts for Royal Enfield, Jawa, Yezdi, Yamaha, Honda, KTM, Hero, TVS, Bajaj, Suzuki, Harley X440, Triumph, and scooters, deliverable anywhere in Ahmedabad (Chandkheda, Motera, New CG Road, Sabarmati, Gota, SG Highway, Vastrapur, Bodakdev, Prahlad Nagar, Maninagar & nearby zones).',
     },
 ];
 

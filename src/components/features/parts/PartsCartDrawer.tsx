@@ -2,9 +2,27 @@
 
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { X, Trash2, Plus, Minus, ShoppingBag, MessageCircle, Wrench, Truck, Tag } from 'lucide-react';
-import { PartCatalogItem, formatINR, getPartImage } from '@/lib/parts-catalog';
-import { useBooking } from '@/context/BookingContext';
+import {
+    X,
+    Trash2,
+    Plus,
+    Minus,
+    ShoppingBag,
+    MessageCircle,
+    Store,
+    Truck,
+    Tag,
+    Clock,
+    PackageSearch,
+    CheckCircle2,
+} from 'lucide-react';
+import {
+    PartCatalogItem,
+    formatINR,
+    getPartImage,
+    AHMEDABAD_PARTS_AREAS,
+} from '@/lib/parts-catalog';
+import type { PublicOrderTrackingView } from '@/lib/parts-orders';
 
 export interface CartItem {
     part: PartCatalogItem;
@@ -18,6 +36,8 @@ interface PartsCartDrawerProps {
     onUpdateQty: (id: number, qty: number) => void;
     onRemove: (id: number) => void;
     onClearCart: () => void;
+    onOrderCreated: (order: PublicOrderTrackingView) => void;
+    onOpenTracker: (orderId: string) => void;
 }
 
 export function PartsCartDrawer({
@@ -27,13 +47,18 @@ export function PartsCartDrawer({
     onUpdateQty,
     onRemove,
     onClearCart,
+    onOrderCreated,
+    onOpenTracker,
 }: PartsCartDrawerProps) {
-    const { openBooking } = useBooking();
-    const [fulfillment, setFulfillment] = useState<'workshop' | 'pickup'>('workshop');
-    const [applyCoupon, setApplyCoupon] = useState(true);
+    const [fulfillment, setFulfillment] = useState<'pickup' | 'courier'>('pickup');
     const [customerName, setCustomerName] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
     const [bikeModel, setBikeModel] = useState('');
+    const [ahmedabadArea, setAhmedabadArea] = useState('Chandkheda');
+    const [deliveryAddress, setDeliveryAddress] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null);
+    const [confirmedOrder, setConfirmedOrder] = useState<PublicOrderTrackingView | null>(null);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -47,55 +72,81 @@ export function PartsCartDrawer({
     if (!isOpen) return null;
 
     const totalCount = items.reduce((sum, item) => sum + item.qty, 0);
-    const pricedSubtotal = items.reduce(
+    const mrpTotal = items.reduce(
+        (sum, item) => sum + (item.part.mrp > 0 ? item.part.mrp * item.qty : 0),
+        0
+    );
+    const netSubtotal = items.reduce(
         (sum, item) => sum + (item.part.price > 0 ? item.part.price * item.qty : 0),
         0
     );
-    const quoteOnlyCount = items.filter((item) => item.part.price <= 0).reduce((s, i) => s + i.qty, 0);
-    const discountAmount = applyCoupon ? Math.round(pricedSubtotal * 0.05) : 0;
-    const estimatedTotal = Math.max(0, pricedSubtotal - discountAmount);
+    const discountSaved = Math.max(0, mrpTotal - netSubtotal);
+    const quoteOnlyCount = items
+        .filter((item) => item.part.price <= 0)
+        .reduce((s, i) => s + i.qty, 0);
 
-    const handleWhatsAppCheckout = () => {
-        const lines = items.map(
-            (i, idx) =>
-                `${idx + 1}. ${i.part.name} (SKU: ${i.part.sku || 'N/A'}) x${i.qty} — ${
-                    i.part.price > 0 ? formatINR(i.part.price * i.qty) : 'Price on Request'
-                }`
-        );
+    const handlePlaceOrder = async () => {
+        setSubmitError(null);
+        if (!customerName.trim() || customerPhone.replace(/\D/g, '').length < 10) {
+            setSubmitError('Please enter your name and valid 10-digit phone number.');
+            return;
+        }
+        if (fulfillment === 'courier' && deliveryAddress.trim().length < 6) {
+            setSubmitError('Please enter your full Ahmedabad street/house address for courier delivery.');
+            return;
+        }
 
-        const message = [
-            'MotoFit 2 Ahmedabad Parts Order Inquiry',
-            customerName.trim() ? `Customer: ${customerName.trim()}` : null,
-            customerPhone.trim() ? `Phone: ${customerPhone.trim()}` : null,
-            bikeModel.trim() ? `Bike Model: ${bikeModel.trim()}` : null,
-            `Ahmedabad Fulfillment: ${
-                fulfillment === 'workshop'
-                    ? 'In-Workshop Fitment (Shop No 9, Chandkheda, Ahmedabad)'
-                    : 'Ahmedabad Counter Pickup / Local City Delivery Only'
-            }`,
-            '',
-            'Items:',
-            ...lines,
-            '',
-            pricedSubtotal > 0 ? `MRP Subtotal: ${formatINR(pricedSubtotal)}` : null,
-            applyCoupon && discountAmount > 0 ? `Coupon MOTOFIT-RIDER-5 (-5%): -${formatINR(discountAmount)}` : null,
-            pricedSubtotal > 0 ? `Estimated Total: ${formatINR(estimatedTotal)}` : null,
-            quoteOnlyCount > 0 ? `+ ${quoteOnlyCount} quote-on-request item(s)` : null,
-        ]
-            .filter((x) => x !== null)
-            .join('\n');
-
-        window.open(`https://wa.me/917259625881?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+        setSubmitting(true);
+        try {
+            const res = await fetch('/api/parts-orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    customerName: customerName.trim(),
+                    customerPhone: customerPhone.trim(),
+                    bikeModel: bikeModel.trim(),
+                    fulfillment,
+                    ahmedabadArea,
+                    deliveryAddress: deliveryAddress.trim(),
+                    items: items.map((i) => ({ id: i.part.id, qty: i.qty })),
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                setSubmitError(data.error || 'Could not place order.');
+                return;
+            }
+            const created = data.order as PublicOrderTrackingView;
+            setConfirmedOrder(created);
+            onOrderCreated(created);
+            onClearCart();
+        } catch {
+            setSubmitError('Network error creating order. Please try again.');
+        } finally {
+            setSubmitting(false);
+        }
     };
 
-    const handleScheduleInstall = () => {
-        const summary = items
-            .slice(0, 5)
-            .map((i) => `${i.part.sku || i.part.name.slice(0, 28)} x${i.qty}`)
-            .join(', ');
-        onClose();
-        openBooking(`Parts Fitment Order (${totalCount} items): ${summary}`);
-    };
+    const whatsappConfirmHref = confirmedOrder
+        ? `https://wa.me/917259625881?text=${encodeURIComponent(
+              [
+                  `MotoFit 2 Ahmedabad Order Confirmation`,
+                  `Order Tracking ID: ${confirmedOrder.orderId}`,
+                  `Collection / Delivery: ${
+                      confirmedOrder.fulfillment === 'courier'
+                          ? `Courier in Ahmedabad (${confirmedOrder.ahmedabadArea}) — PRE-PAID`
+                          : 'In-Person Collection at MotoFit 2 Kirtan Complex Shop — POSTPAID'
+                  }`,
+                  `Minimum Waiting Period: 10–15 Days on Order`,
+                  `Net Total (after Uniform 10% Discount): ${
+                      confirmedOrder.netTotal > 0 ? formatINR(confirmedOrder.netTotal) : 'Quote'
+                  }`,
+                  confirmedOrder.fulfillment === 'courier'
+                      ? 'Please share UPI / Pre-Paid payment link to dispatch my Ahmedabad courier.'
+                      : 'Please confirm my 10–15 days collection schedule at Kirtan Complex Shop No 9.',
+              ].join('\n')
+          )}`
+        : '#';
 
     return (
         <div
@@ -120,7 +171,7 @@ export function PartsCartDrawer({
                                 Order Bag ({totalCount})
                             </h2>
                             <p className="text-[11px] font-mono text-gray-400">
-                                MotoFit 2 Parts Desk · Chandkheda
+                                Ahmedabad Only · Min. 10–15 Days Wait
                             </p>
                         </div>
                     </div>
@@ -147,16 +198,81 @@ export function PartsCartDrawer({
 
                 {/* Body */}
                 <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                    {items.length === 0 ? (
+                    {confirmedOrder ? (
+                        <div className="rounded-2xl bg-[#10161d] border border-[#22c55e]/40 p-5 space-y-4">
+                            <div className="flex items-center gap-2 text-[#22c55e]">
+                                <CheckCircle2 size={20} />
+                                <span className="text-sm font-bold uppercase">Order Logged Successfully</span>
+                            </div>
+                            <div className="rounded-xl bg-black/60 border border-white/10 p-3.5 space-y-1">
+                                <p className="text-[11px] font-mono text-gray-400">Tracking ID</p>
+                                <p className="text-lg font-black font-mono text-[#00d1ff]">
+                                    {confirmedOrder.orderId}
+                                </p>
+                            </div>
+                            <div className="space-y-1.5 text-xs text-gray-300">
+                                <p>
+                                    <strong className="text-white">Mode:</strong>{' '}
+                                    {confirmedOrder.fulfillment === 'courier'
+                                        ? `Ahmedabad Courier (${confirmedOrder.ahmedabadArea})`
+                                        : 'In-Person Collection (Kirtan Complex Shop No 9)'}
+                                </p>
+                                <p>
+                                    <strong className="text-white">Payment:</strong>{' '}
+                                    {confirmedOrder.paymentMode === 'prepaid'
+                                        ? 'Pre-Paid Required Before Dispatch'
+                                        : 'PostPaid (Pay on Shop Collection)'}
+                                </p>
+                                <p>
+                                    <strong className="text-white">Minimum Waiting Period:</strong>{' '}
+                                    {confirmedOrder.etaWindow}
+                                </p>
+                            </div>
+                            <div className="grid grid-cols-1 gap-2 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const id = confirmedOrder.orderId;
+                                        setConfirmedOrder(null);
+                                        onClose();
+                                        onOpenTracker(id);
+                                    }}
+                                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#00d1ff] text-black font-bold text-xs"
+                                >
+                                    <PackageSearch size={15} />
+                                    Track Shipment Status
+                                </button>
+                                <a
+                                    href={whatsappConfirmHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#25D366]/15 border border-[#25D366]/40 text-[#4ade80] font-semibold text-xs"
+                                >
+                                    <MessageCircle size={15} />
+                                    {confirmedOrder.paymentMode === 'prepaid'
+                                        ? 'Get Pre-Paid UPI Link on WhatsApp'
+                                        : 'Confirm Order ID on WhatsApp'}
+                                </a>
+                            </div>
+                        </div>
+                    ) : items.length === 0 ? (
                         <div className="py-16 text-center space-y-3">
                             <ShoppingBag size={36} className="mx-auto text-gray-600" />
                             <p className="text-sm font-semibold text-white">Your parts bag is empty</p>
                             <p className="text-xs text-gray-400 max-w-xs mx-auto">
-                                Browse by part category or filter by your motorcycle model, then add components to request workshop fitment or dispatch.
+                                Add MotoFit 2 parts to choose Kirtan Complex In-Person Collection (PostPaid) or Ahmedabad Courier (Pre-Paid) with a 10–15 days waiting period.
                             </p>
                         </div>
                     ) : (
                         <>
+                            {/* Waiting Period Notice */}
+                            <div className="rounded-xl bg-[#ff5e1a]/10 border border-[#ff5e1a]/30 px-3.5 py-2.5 text-xs text-gray-200 flex items-start gap-2">
+                                <Clock size={14} className="text-[#ff5e1a] shrink-0 mt-0.5" />
+                                <span>
+                                    <strong className="text-white">Minimum Waiting Period: 10–15 Days</strong> on all parts orders. Uniform <strong className="text-[#22c55e]">10% discount</strong> already applied.
+                                </span>
+                            </div>
+
                             {/* Items List */}
                             <div className="space-y-3">
                                 {items.map(({ part, qty }) => (
@@ -177,7 +293,7 @@ export function PartsCartDrawer({
                                                 </div>
                                                 <div className="min-w-0">
                                                     <p className="text-[10px] font-mono text-[#00d1ff] uppercase truncate">
-                                                        {part.brand || 'MotoFit 2'} · {part.type} {part.sku ? `· ${part.sku}` : ''}
+                                                        {part.brand || 'MotoFit 2'} · {part.sku || `MF2-${part.id}`}
                                                     </p>
                                                     <h3 className="text-xs font-semibold text-white leading-snug mt-0.5 line-clamp-2">
                                                         {part.name}
@@ -216,58 +332,77 @@ export function PartsCartDrawer({
                                                     <Plus size={13} />
                                                 </button>
                                             </div>
-                                            <span className="text-sm font-bold text-[#ff5e1a] tabular-nums">
-                                                {part.price > 0 ? formatINR(part.price * qty) : 'Quote on Request'}
-                                            </span>
+                                            <div className="text-right">
+                                                {part.mrp > part.price && part.price > 0 && (
+                                                    <span className="text-[10px] font-mono text-gray-500 line-through mr-1.5 tabular-nums">
+                                                        {formatINR(part.mrp * qty)}
+                                                    </span>
+                                                )}
+                                                <span className="text-sm font-bold text-[#ff5e1a] tabular-nums">
+                                                    {part.price > 0 ? formatINR(part.price * qty) : 'Quote'}
+                                                </span>
+                                            </div>
                                         </div>
                                     </div>
                                 ))}
                             </div>
 
-                            {/* Fulfillment Choice */}
+                            {/* Fulfillment & Payment Rules */}
                             <div className="rounded-xl bg-[#11131a] border border-white/10 p-3.5 space-y-2.5">
-                                <p className="text-xs font-semibold text-white">Ahmedabad Fulfillment Method</p>
-                                <div className="grid grid-cols-2 gap-2">
+                                <p className="text-xs font-semibold text-white">
+                                    Collection / Ahmedabad Courier Option
+                                </p>
+                                <div className="grid grid-cols-1 gap-2">
                                     <button
                                         type="button"
-                                        onClick={() => setFulfillment('workshop')}
-                                        className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${
-                                            fulfillment === 'workshop'
+                                        onClick={() => setFulfillment('pickup')}
+                                        className={`flex items-start gap-2.5 p-3 rounded-xl text-left border transition-colors ${
+                                            fulfillment === 'pickup'
                                                 ? 'bg-[#ff5e1a]/15 border-[#ff5e1a] text-white'
                                                 : 'bg-black/40 border-white/10 text-gray-400 hover:text-white'
                                         }`}
                                     >
-                                        <Wrench size={13} />
-                                        Chandkheda Install
+                                        <Store size={16} className="text-[#ff5e1a] shrink-0 mt-0.5" />
+                                        <div>
+                                            <p className="text-xs font-bold">
+                                                In-Person Collection — Kirtan Complex Shop
+                                            </p>
+                                            <p className="text-[11px] font-mono text-[#22c55e] mt-0.5">
+                                                PostPaid (Pay on Collection) · Shop No 9, Chandkheda
+                                            </p>
+                                        </div>
                                     </button>
+
                                     <button
                                         type="button"
-                                        onClick={() => setFulfillment('pickup')}
-                                        className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${
-                                            fulfillment === 'pickup'
+                                        onClick={() => setFulfillment('courier')}
+                                        className={`flex items-start gap-2.5 p-3 rounded-xl text-left border transition-colors ${
+                                            fulfillment === 'courier'
                                                 ? 'bg-[#00d1ff]/15 border-[#00d1ff] text-white'
                                                 : 'bg-black/40 border-white/10 text-gray-400 hover:text-white'
                                         }`}
                                     >
-                                        <Truck size={13} />
-                                        Ahmedabad Pickup
+                                        <Truck size={16} className="text-[#00d1ff] shrink-0 mt-0.5" />
+                                        <div>
+                                            <p className="text-xs font-bold">Courier Anywhere in Ahmedabad</p>
+                                            <p className="text-[11px] font-mono text-[#00d1ff] mt-0.5">
+                                                Pre-Paid Mandatory · Live Shipment Tracking Included
+                                            </p>
+                                        </div>
                                     </button>
                                 </div>
-                                <p className="text-[11px] text-gray-400">
-                                    Available strictly inside Ahmedabad city limits (no outside-Ahmedabad shipping).
-                                </p>
                             </div>
 
                             {/* Rider Info */}
                             <div className="rounded-xl bg-[#11131a] border border-white/10 p-3.5 space-y-2.5">
-                                <p className="text-xs font-semibold text-white">Rider Details (Optional)</p>
+                                <p className="text-xs font-semibold text-white">Order Details</p>
                                 <div className="grid grid-cols-1 gap-2">
                                     <input
                                         type="text"
                                         aria-label="Your Name"
                                         value={customerName}
                                         onChange={(e) => setCustomerName(e.target.value)}
-                                        placeholder="Your Name"
+                                        placeholder="Full Name *"
                                         className="w-full rounded-lg bg-black/70 border border-white/10 px-3 py-2 text-base md:text-xs text-white placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5e1a]"
                                     />
                                     <div className="grid grid-cols-2 gap-2">
@@ -276,7 +411,7 @@ export function PartsCartDrawer({
                                             aria-label="Phone Number"
                                             value={customerPhone}
                                             onChange={(e) => setCustomerPhone(e.target.value)}
-                                            placeholder="Phone (+91...)"
+                                            placeholder="10-Digit Phone *"
                                             className="w-full rounded-lg bg-black/70 border border-white/10 px-3 py-2 text-base md:text-xs text-white placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5e1a]"
                                         />
                                         <input
@@ -288,6 +423,32 @@ export function PartsCartDrawer({
                                             className="w-full rounded-lg bg-black/70 border border-white/10 px-3 py-2 text-base md:text-xs text-white placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5e1a]"
                                         />
                                     </div>
+
+                                    {fulfillment === 'courier' && (
+                                        <>
+                                            <select
+                                                aria-label="Ahmedabad Area"
+                                                value={ahmedabadArea}
+                                                onChange={(e) => setAhmedabadArea(e.target.value)}
+                                                className="w-full rounded-lg bg-black/70 border border-white/10 px-3 py-2 text-base md:text-xs text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00d1ff]"
+                                            >
+                                                {AHMEDABAD_PARTS_AREAS.map((area) => (
+                                                    <option key={area} value={area}>
+                                                        {area}, Ahmedabad
+                                                    </option>
+                                                ))}
+                                                <option value="Other Ahmedabad Area">Other Ahmedabad Area</option>
+                                            </select>
+                                            <textarea
+                                                rows={2}
+                                                aria-label="Ahmedabad Delivery Address"
+                                                value={deliveryAddress}
+                                                onChange={(e) => setDeliveryAddress(e.target.value)}
+                                                placeholder="Full Ahmedabad Courier Address & Pincode *"
+                                                className="w-full rounded-lg bg-black/70 border border-white/10 px-3 py-2 text-base md:text-xs text-white placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00d1ff]"
+                                            />
+                                        </>
+                                    )}
                                 </div>
                             </div>
                         </>
@@ -295,52 +456,60 @@ export function PartsCartDrawer({
                 </div>
 
                 {/* Footer Checkout */}
-                {items.length > 0 && (
-                    <div className="p-5 border-t border-white/10 bg-[#0f1116] space-y-3">
-                        <label className="flex items-center justify-between gap-2 text-xs cursor-pointer">
-                            <span className="inline-flex items-center gap-1.5 text-gray-300">
-                                <input
-                                    type="checkbox"
-                                    checked={applyCoupon}
-                                    onChange={(e) => setApplyCoupon(e.target.checked)}
-                                    className="accent-[#22c55e] w-4 h-4 rounded"
-                                />
-                                <Tag size={13} className="text-[#22c55e]" />
-                                Apply <span className="font-mono font-bold text-[#22c55e]">MOTOFIT-RIDER-5</span> (5% off)
-                            </span>
-                            {discountAmount > 0 && (
-                                <span className="font-mono text-[#22c55e]">-{formatINR(discountAmount)}</span>
-                            )}
-                        </label>
+                {items.length > 0 && !confirmedOrder && (
+                    <div className="p-5 border-t border-white/10 bg-[#0f1116] space-y-2.5">
+                        {mrpTotal > 0 && (
+                            <div className="space-y-1 text-xs">
+                                <div className="flex items-center justify-between text-gray-400">
+                                    <span>Revised MRP Total</span>
+                                    <span className="font-mono line-through tabular-nums">
+                                        {formatINR(mrpTotal)}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between text-[#22c55e]">
+                                    <span className="inline-flex items-center gap-1">
+                                        <Tag size={12} />
+                                        Uniform 10% Store Discount
+                                    </span>
+                                    <span className="font-mono tabular-nums">-{formatINR(discountSaved)}</span>
+                                </div>
+                            </div>
+                        )}
 
-                        <div className="flex items-baseline justify-between pt-1">
-                            <span className="text-xs text-gray-400">
-                                Estimated Subtotal
-                                {quoteOnlyCount > 0 && ` (+${quoteOnlyCount} quote items)`}
-                            </span>
+                        <div className="flex items-baseline justify-between pt-1 border-t border-white/10">
+                            <div>
+                                <span className="text-xs text-gray-300 block font-semibold">
+                                    {fulfillment === 'courier' ? 'Pre-Paid Total' : 'PostPaid Total'}
+                                </span>
+                                <span className="text-[10px] font-mono text-gray-500">
+                                    Min. 10–15 Days Wait
+                                    {quoteOnlyCount > 0 ? ` (+${quoteOnlyCount} quote)` : ''}
+                                </span>
+                            </div>
                             <span className="text-xl font-black text-white tabular-nums">
-                                {pricedSubtotal > 0 ? formatINR(estimatedTotal) : 'Quote on Request'}
+                                {netSubtotal > 0 ? formatINR(netSubtotal) : 'Quote on Request'}
                             </span>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-2">
-                            <button
-                                type="button"
-                                onClick={handleWhatsAppCheckout}
-                                className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-[#ff5e1a] hover:bg-[#ff7438] text-black font-bold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                            >
-                                <MessageCircle size={17} />
-                                Checkout Order via WhatsApp
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleScheduleInstall}
-                                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-semibold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00d1ff]"
-                            >
-                                <Wrench size={14} className="text-[#00d1ff]" />
-                                Schedule Workshop Installation Slot
-                            </button>
-                        </div>
+                        {submitError && (
+                            <p role="alert" className="text-xs text-red-400 font-medium">
+                                {submitError}
+                            </p>
+                        )}
+
+                        <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={handlePlaceOrder}
+                            className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-[#ff5e1a] hover:bg-[#ff7438] text-black font-bold text-sm transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        >
+                            <PackageSearch size={17} />
+                            {submitting
+                                ? 'Generating Tracking ID...'
+                                : fulfillment === 'courier'
+                                  ? 'Place Pre-Paid Courier Order'
+                                  : 'Place PostPaid Shop Collection Order'}
+                        </button>
                     </div>
                 )}
             </div>

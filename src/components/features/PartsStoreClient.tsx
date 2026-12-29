@@ -21,6 +21,8 @@ import {
     Check,
     Wrench,
     MapPin,
+    PackageSearch,
+    Clock,
 } from 'lucide-react';
 import {
     PARTS_CATALOG,
@@ -34,11 +36,14 @@ import {
     getDepartmentMeta,
     getPartImage,
 } from '@/lib/parts-catalog';
+import type { PublicOrderTrackingView } from '@/lib/parts-orders';
 import { PartDepartmentIcon } from './parts/PartDepartmentIcon';
 import { PartQuickViewModal } from './parts/PartQuickViewModal';
 import { PartsCartDrawer, CartItem } from './parts/PartsCartDrawer';
+import { TrackOrderModal } from './parts/TrackOrderModal';
 
 const CART_STORAGE_KEY = 'motofit_parts_cart_v1';
+const ORDERS_STORAGE_KEY = 'motofit_recent_orders_v1';
 
 type PriceTier = 'all' | 'under-1500' | '1500-5000' | '5000-15000' | 'over-15000' | 'quote';
 type FitmentScope = 'all' | 'model-specific' | 'universal';
@@ -94,24 +99,35 @@ export default function PartsStoreClient() {
     const [quickViewPart, setQuickViewPart] = useState<PartCatalogItem | null>(null);
     const [isCartOpen, setIsCartOpen] = useState(false);
     const [cartItems, setCartItems] = useState<CartItem[]>([]);
+    const [isTrackerOpen, setIsTrackerOpen] = useState(false);
+    const [activeTrackOrderId, setActiveTrackOrderId] = useState<string | null>(null);
+    const [recentOrderIds, setRecentOrderIds] = useState<string[]>([]);
     const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-    // Hydrate cart from localStorage safely
+    // Hydrate cart and recent order IDs from localStorage safely
     useEffect(() => {
         try {
             const raw = localStorage.getItem(CART_STORAGE_KEY);
-            if (!raw) return;
-            const parsed = JSON.parse(raw) as { id: number; qty: number }[];
-            if (Array.isArray(parsed)) {
-                const byId = new Map(PARTS_CATALOG.map((p) => [p.id, p]));
-                const restored: CartItem[] = [];
-                for (const entry of parsed) {
-                    const part = byId.get(entry.id);
-                    if (part && entry.qty > 0) {
-                        restored.push({ part, qty: Math.min(20, Math.round(entry.qty)) });
+            if (raw) {
+                const parsed = JSON.parse(raw) as { id: number; qty: number }[];
+                if (Array.isArray(parsed)) {
+                    const byId = new Map(PARTS_CATALOG.map((p) => [p.id, p]));
+                    const restored: CartItem[] = [];
+                    for (const entry of parsed) {
+                        const part = byId.get(entry.id);
+                        if (part && entry.qty > 0) {
+                            restored.push({ part, qty: Math.min(20, Math.round(entry.qty)) });
+                        }
                     }
+                    setCartItems(restored);
                 }
-                setCartItems(restored);
+            }
+            const rawOrders = localStorage.getItem(ORDERS_STORAGE_KEY);
+            if (rawOrders) {
+                const parsedIds = JSON.parse(rawOrders);
+                if (Array.isArray(parsedIds)) {
+                    setRecentOrderIds(parsedIds.filter((x): x is string => typeof x === 'string').slice(0, 6));
+                }
             }
         } catch {
             // Safe ignore storage errors
@@ -493,12 +509,25 @@ export default function PartsStoreClient() {
                                 <span className="text-[#00d1ff]">Ahmedabad</span>
                             </h1>
                             <p className="text-xs sm:text-sm text-gray-400">
-                                {PARTS_CATALOG.length.toLocaleString('en-IN')} MotoFit 2 branded parts · Exclusively in Ahmedabad for Shop No 9 Chandkheda pickup, local Ahmedabad delivery &amp; workshop installation
+                                {PARTS_CATALOG.length.toLocaleString('en-IN')} MotoFit 2 branded parts · Uniform 10% Off All MRPs · PostPaid Kirtan Complex Pickup or Pre-Paid Ahmedabad Courier (10–15 Days Min. Wait)
                             </p>
                         </div>
 
-                        {/* Persistent Cart Bag Button */}
-                        <div className="flex items-center gap-3 self-start md:self-center">
+                        {/* Track Shipment & Persistent Cart Bag Buttons */}
+                        <div className="flex flex-wrap items-center gap-2.5 self-start md:self-center">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setActiveTrackOrderId(recentOrderIds[0] || null);
+                                    setIsTrackerOpen(true);
+                                }}
+                                aria-label="Track Shipment"
+                                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#11151f] hover:bg-[#192030] border border-[#00d1ff]/40 text-white font-semibold text-xs sm:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00d1ff]"
+                            >
+                                <PackageSearch size={17} className="text-[#00d1ff]" />
+                                <span>Track Shipment</span>
+                            </button>
+
                             <button
                                 type="button"
                                 onClick={() => setIsCartOpen(true)}
@@ -517,6 +546,23 @@ export default function PartsStoreClient() {
                                 )}
                             </button>
                         </div>
+                    </div>
+
+                    {/* Store Policy Bar */}
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                        <span className="px-2.5 py-1 rounded-md bg-[#22c55e]/15 border border-[#22c55e]/30 text-[#22c55e]">
+                            Uniform 10% Store Discount
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#ff5e1a]/15 border border-[#ff5e1a]/30 text-[#ff5e1a]">
+                            <Clock size={12} />
+                            10–15 Days Min. Waiting Period
+                        </span>
+                        <span className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-gray-300">
+                            Kirtan Complex Shop Collection: PostPaid
+                        </span>
+                        <span className="px-2.5 py-1 rounded-md bg-[#00d1ff]/10 border border-[#00d1ff]/30 text-[#00d1ff]">
+                            Ahmedabad Courier: Pre-Paid Mandatory
+                        </span>
                     </div>
 
                     {/* Search + Vehicle Fitment Bar */}
@@ -972,11 +1018,18 @@ export default function PartsStoreClient() {
                                             {/* Price + E-Commerce Action Footer */}
                                             <div className="m-4 mt-4 pt-3.5 border-t border-white/10 flex items-center justify-between gap-2">
                                                 <div>
-                                                    <p className="text-base font-black text-white tabular-nums">
-                                                        {formatINR(part.price)}
-                                                    </p>
-                                                    <p className="text-[10px] font-mono text-gray-500 truncate max-w-[130px]">
-                                                        {part.dept}
+                                                    <div className="flex items-baseline gap-1.5 flex-wrap">
+                                                        <p className="text-base font-black text-white tabular-nums">
+                                                            {formatINR(part.price)}
+                                                        </p>
+                                                        {part.mrp > part.price && part.price > 0 && (
+                                                            <span className="text-[11px] font-mono text-gray-500 line-through tabular-nums">
+                                                                {formatINR(part.mrp)}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <p className="text-[10px] font-mono text-[#22c55e] truncate max-w-[145px]">
+                                                        {part.price > 0 ? '10% Off MRP · 10–15d wait' : part.dept}
                                                     </p>
                                                 </div>
 
@@ -1078,7 +1131,12 @@ export default function PartsStoreClient() {
                                                         {part.sku || '—'}
                                                     </td>
                                                     <td className="py-3 px-3 text-right font-bold text-white tabular-nums whitespace-nowrap">
-                                                        {formatINR(part.price)}
+                                                        <div>{formatINR(part.price)}</div>
+                                                        {part.mrp > part.price && part.price > 0 && (
+                                                            <div className="text-[10px] font-mono text-gray-500 line-through">
+                                                                {formatINR(part.mrp)}
+                                                            </div>
+                                                        )}
                                                     </td>
                                                     <td className="py-3 px-4 text-right whitespace-nowrap">
                                                         {inCartQty === 0 ? (
@@ -1294,6 +1352,27 @@ export default function PartsStoreClient() {
                 onUpdateQty={updateCartQty}
                 onRemove={removeFromCart}
                 onClearCart={clearCart}
+                onOrderCreated={(order: PublicOrderTrackingView) => {
+                    const nextIds = [order.orderId, ...recentOrderIds.filter((id) => id !== order.orderId)].slice(0, 6);
+                    setRecentOrderIds(nextIds);
+                    try {
+                        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(nextIds));
+                    } catch {
+                        // Safe ignore
+                    }
+                }}
+                onOpenTracker={(orderId: string) => {
+                    setActiveTrackOrderId(orderId);
+                    setIsTrackerOpen(true);
+                }}
+            />
+
+            {/* Shipment / Order Tracker Modal */}
+            <TrackOrderModal
+                isOpen={isTrackerOpen}
+                initialOrderId={activeTrackOrderId}
+                recentOrderIds={recentOrderIds}
+                onClose={() => setIsTrackerOpen(false)}
             />
 
             {/* Subtle Add-to-Cart Toast */}

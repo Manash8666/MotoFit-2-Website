@@ -114,23 +114,30 @@ export function PartQuickViewModal({
                                 {part.name}
                             </h2>
 
-                            <div className="flex flex-wrap items-baseline gap-3 pt-1">
+                            <div className="flex flex-wrap items-baseline gap-2.5 pt-1">
                                 <span className="text-2xl sm:text-3xl font-black text-[#ff5e1a] tabular-nums">
                                     {formatINR(part.price)}
                                 </span>
-                                {part.price > 0 && (
-                                    <span className="text-xs font-mono text-gray-400">
-                                        MRP (excl. workshop fitment)
-                                    </span>
+                                {part.mrp > part.price && part.price > 0 && (
+                                    <>
+                                        <span className="text-sm font-mono text-gray-500 line-through tabular-nums">
+                                            {formatINR(part.mrp)}
+                                        </span>
+                                        <span className="px-2 py-0.5 rounded bg-[#22c55e]/15 border border-[#22c55e]/40 text-[11px] font-mono font-bold text-[#22c55e]">
+                                            10% OFF
+                                        </span>
+                                    </>
                                 )}
                             </div>
 
-                            {part.price > 0 && (
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#22c55e]/10 border border-[#22c55e]/30 text-[11px] font-mono text-[#22c55e]">
-                                    <Tag size={12} aria-hidden="true" />
-                                    Use MOTOFIT-RIDER-5 for 5% member discount
-                                </div>
-                            )}
+                            <div className="flex flex-wrap gap-1.5 text-[11px] font-mono">
+                                <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-gray-200">
+                                    Min. 10–15 Days Waiting Period
+                                </span>
+                                <span className="px-2 py-0.5 rounded bg-[#ff5e1a]/10 border border-[#ff5e1a]/30 text-[#ff5e1a]">
+                                    PostPaid Kirtan Complex Pickup · Pre-Paid Ahmedabad Courier
+                                </span>
+                            </div>
 
                             <p className="text-xs text-gray-400 leading-relaxed flex items-start gap-2 pt-1">
                                 <Wrench size={14} className="text-[#00d1ff] shrink-0 mt-0.5" aria-hidden="true" />
