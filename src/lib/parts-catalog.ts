@@ -90,7 +90,7 @@ export const DEPARTMENTS: DepartmentMeta[] = [
         shortLabel: 'Body, Visors & Tanks',
         description: 'MotoFit 2 custom petrol tanks, touring visors, tail tidies, winglets, mudguards & PPF.',
         accentHex: '#ff5e1a',
-        bannerImage: '/images/gallery/cafe-racer.png',
+        bannerImage: '/images/parts-ai/tank-wing-emblem.jpg',
         installNote: 'Precision aligned panel fitment & clean trim finishing.',
     },
     {
@@ -106,7 +106,7 @@ export const DEPARTMENTS: DepartmentMeta[] = [
         shortLabel: 'Combos, Filters & Gear',
         description: 'MotoFit 2 full build combos, hyper-flow air filters, Rolon chain kits, helmets, gloves & gear.',
         accentHex: '#ec4899',
-        bannerImage: '/images/parts/motul_oil.jpg',
+        bannerImage: '/images/parts-ai/riding-gloves.jpg',
         installNote: 'Backed by uniform 10% MRP discount & tracked sourcing.',
     },
 ];
@@ -152,10 +152,12 @@ export const AHMEDABAD_PARTS_AREAS = [
     'Naranpura',
 ];
 
+export const FREE_SHIPPING_THRESHOLD = 3999;
+
 export const AHMEDABAD_PARTS_FAQS = [
     {
-        question: 'How do collection, Ahmedabad courier, and payment terms work on MotoFit 2 Parts?',
-        answer: 'All orders carry a uniform 10% discount on revised MRP and have a minimum waiting period of 10–15 days. You can collect orders in person from MotoFit 2, Shop No 9, Kirtan Complex, Chandkheda with PostPaid payment, or opt for Courier anywhere in Ahmedabad with Pre-Paid payment.',
+        question: 'How do collection, Ahmedabad courier, free shipping, and payment terms work on MotoFit 2 Parts?',
+        answer: 'All orders carry a uniform 10% discount on revised MRP (+30%) and have a minimum waiting period of 10–15 days. Shipping is FREE anywhere in Ahmedabad on cart values above ₹3,999. You can also collect orders in person from MotoFit 2, Shop No 9, Kirtan Complex, Chandkheda with PostPaid payment (always free pickup), or choose Courier anywhere in Ahmedabad with Pre-Paid payment.',
     },
     {
         question: 'How can I track my MotoFit 2 Parts order or courier shipment?',
@@ -163,11 +165,11 @@ export const AHMEDABAD_PARTS_FAQS = [
     },
     {
         question: 'Does the MotoFit 2 Parts Store ship outside Ahmedabad?',
-        answer: 'No. The MotoFit 2 Parts Store operates exclusively inside Ahmedabad, Gujarat — via In-Person Collection at Kirtan Complex Shop No 9 (PostPaid) or Pre-Paid local courier anywhere in Ahmedabad.',
+        answer: 'No. The MotoFit 2 Parts Store operates exclusively inside Ahmedabad, Gujarat — via In-Person Collection at Kirtan Complex Shop No 9 (PostPaid) or Pre-Paid local courier anywhere in Ahmedabad (free courier shipping above ₹3,999 cart value).',
     },
     {
         question: 'Which motorcycles and Ahmedabad areas are covered by MotoFit 2 Parts Store?',
-        answer: 'We carry 1,554+ parts for Royal Enfield, Jawa, Yezdi, Yamaha, Honda, KTM, Hero, TVS, Bajaj, Suzuki, Harley X440, Triumph, and scooters, deliverable anywhere in Ahmedabad (Chandkheda, Motera, New CG Road, Sabarmati, Gota, SG Highway, Vastrapur, Bodakdev, Prahlad Nagar, Maninagar & nearby zones).',
+        answer: 'We carry 5,230+ MotoFit 2 branded parts for Royal Enfield (Classic, Bullet, Standard, Electra, Interceptor 650, Continental GT 650, Himalayan, Hunter, Meteor, Thunderbird), Jawa, Yezdi, Yamaha, Honda, KTM, Hero, TVS, Bajaj, Suzuki, Harley X440, Triumph, and scooters, deliverable anywhere in Ahmedabad.',
     },
 ];
 
@@ -184,16 +186,39 @@ export function getDepartmentMeta(deptId: string): DepartmentMeta {
     return DEPARTMENTS.find((d) => d.id === deptId) ?? DEPARTMENTS[DEPARTMENTS.length - 1];
 }
 
+const TANK_STUDIO_IMAGES = [
+    '/images/parts-ai/tank-black-pinstripe.jpg',
+    '/images/parts-ai/tank-silver.jpg',
+    '/images/parts-ai/tank-raw-steel.jpg',
+    '/images/parts-ai/tank-black-gloss.jpg',
+    '/images/parts-ai/tank-red-candy.jpg',
+    '/images/parts-ai/tank-wing-emblem.jpg',
+    '/images/parts-ai/tank-dual-cap-rack.jpg',
+    '/images/parts-ai/tank-maroon-pad.jpg',
+    '/images/parts-ai/tank-olive-chrome.jpg',
+    '/images/parts-ai/tank-cafe-alu.jpg',
+];
+
 /**
- * Resolves an exact matching raster studio photo for a product's type.
- * Returns null when a category uses custom studio vector hardware artwork instead
- * so a product never displays a mismatched photo (e.g. engine oil on riding gloves).
+ * Resolves an exact matching raster studio photo for a product's type & model keywords.
+ * Returns null only when a category uses custom studio vector hardware artwork instead
+ * so a product never displays a mismatched photo (e.g. engine oil on riding gear).
  */
 export function getPartImage(part: PartCatalogItem): string | null {
     const t = part.type;
+    const nameLower = part.name.toLowerCase();
+
     switch (t) {
         case 'Exhaust / Silencer':
         case 'Valve Tronic':
+            if (nameLower.includes('akrapovic')) return '/images/parts-ai/exhaust-akrapovic.jpg';
+            if (nameLower.includes('red rooster') || nameLower.includes('rrp') || nameLower.includes('polestar')) {
+                return '/images/parts-ai/exhaust-red-rooster.jpg';
+            }
+            if (nameLower.includes('twin') || nameLower.includes('dual') || nameLower.includes('interceptor') || nameLower.includes('gt 650') || nameLower.includes('aew')) {
+                return '/images/parts-ai/exhaust-twin-ss.jpg';
+            }
+            if (nameLower.includes('arrow')) return '/images/parts-ai/exhaust-arrow.jpg';
             return '/images/parts-ai/exhaust-silencer.jpg';
 
         case 'Header & Bend Pipe':
@@ -230,9 +255,13 @@ export function getPartImage(part: PartCatalogItem): string | null {
         case 'Backrest':
             return '/images/parts-ai/touring-seat-bobber.jpg';
 
-        case 'Handlebar':
         case 'Handlebar Riser':
         case 'Handlebar / Riser':
+            return nameLower.includes('silver') || nameLower.includes('chrome') || nameLower.includes('cnc')
+                ? '/images/parts-ai/risers-silver.jpg'
+                : '/images/parts-ai/risers-black.jpg';
+
+        case 'Handlebar':
         case 'Handle Grip':
             return '/images/parts-ai/handlebar-risers-controls.jpg';
 
@@ -242,6 +271,43 @@ export function getPartImage(part: PartCatalogItem): string | null {
         case 'Topper Cover':
         case 'Key Cover':
             return '/images/parts-ai/footrest-levers-covers.jpg';
+
+        case 'Top Box':
+            if (nameLower.includes('silver') || nameLower.includes('natural')) return '/images/parts-ai/top-box-silver-alu.jpg';
+            if (nameLower.includes('abs') || nameLower.includes('fiber') || nameLower.includes('touring')) return '/images/parts-ai/top-box-abs.jpg';
+            return '/images/parts-ai/top-box-black-alu.jpg';
+
+        case 'Saddle Bags':
+        case 'Bags / Luggage':
+            return '/images/parts-ai/saddle-bags.jpg';
+
+        case 'Custom Tank / Cover':
+        case 'Tank Pads & Straps':
+            if (nameLower.includes('maroon')) return '/images/parts-ai/tank-maroon-pad.jpg';
+            if (nameLower.includes('red')) return '/images/parts-ai/tank-red-candy.jpg';
+            if (nameLower.includes('olive') || nameLower.includes('army') || nameLower.includes('green')) return '/images/parts-ai/tank-olive-chrome.jpg';
+            if (nameLower.includes('raw') || nameLower.includes('steel') || nameLower.includes('brushed')) return '/images/parts-ai/tank-raw-steel.jpg';
+            if (nameLower.includes('silver') || nameLower.includes('chrome')) return '/images/parts-ai/tank-silver.jpg';
+            if (nameLower.includes('cafe') || nameLower.includes('alu')) return '/images/parts-ai/tank-cafe-alu.jpg';
+            if (nameLower.includes('rack') || nameLower.includes('dual')) return '/images/parts-ai/tank-dual-cap-rack.jpg';
+            if (nameLower.includes('wing') || nameLower.includes('emblem')) return '/images/parts-ai/tank-wing-emblem.jpg';
+            if (nameLower.includes('pinstripe') || nameLower.includes('gold')) return '/images/parts-ai/tank-black-pinstripe.jpg';
+            return TANK_STUDIO_IMAGES[Math.abs(part.id) % TANK_STUDIO_IMAGES.length];
+
+        case 'Sticker / PPF / Lamination':
+            return '/images/parts-ai/ppf-film-roll.jpg';
+
+        case 'Riding Gloves':
+            return '/images/parts-ai/riding-gloves.jpg';
+
+        case 'Mounts & Clamps':
+            return '/images/parts-ai/cnc-links-extenders.jpg';
+
+        case 'Mirror':
+            if (nameLower.includes('extender') || nameLower.includes('riser')) {
+                return '/images/parts-ai/cnc-links-extenders.jpg';
+            }
+            return null;
 
         case 'Top Rack / Carrier':
         case 'Saddle Stay':

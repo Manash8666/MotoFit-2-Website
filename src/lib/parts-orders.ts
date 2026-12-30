@@ -268,9 +268,17 @@ export async function createPartsOrder(input: CreateOrderInput): Promise<PartsOr
     const orderId = `MF2-${yymmdd}-${suffix}`;
     const isoNow = now.toISOString();
 
+    const freeShipping = fulfillment === 'pickup' || netTotal > 3999;
+    const shippingTag =
+        fulfillment === 'pickup'
+            ? 'Free In-Person Collection at Kirtan Complex Shop'
+            : freeShipping
+              ? 'FREE Ahmedabad Shipping (Cart > ₹3,999)'
+              : 'Standard Ahmedabad Courier Charges Apply (Free above ₹3,999)';
+
     const initialNote =
         fulfillment === 'courier'
-            ? 'Pre-Paid Courier anywhere in Ahmedabad · Minimum 10–15 Days waiting period applies before dispatch.'
+            ? `Pre-Paid Courier anywhere in Ahmedabad · ${shippingTag} · Minimum 10–15 Days waiting period applies before dispatch.`
             : 'PostPaid In-Person Collection at MotoFit 2 Kirtan Complex Shop · Minimum 10–15 Days waiting period.';
 
     const order: PartsOrderRecord = {
@@ -290,7 +298,12 @@ export async function createPartsOrder(input: CreateOrderInput): Promise<PartsOr
         quoteOnlyCount,
         etaWindow: '10–15 Days Minimum Waiting Period',
         status: 'order_placed',
-        courierPartner: fulfillment === 'courier' ? 'Ahmedabad Local Courier (Pending Dispatch)' : 'Shop Counter Pickup',
+        courierPartner:
+            fulfillment === 'courier'
+                ? freeShipping
+                    ? 'Ahmedabad Local Courier (Free > ₹3,999)'
+                    : 'Ahmedabad Local Courier (Standard Fee)'
+                : 'Shop Counter Pickup',
         awbNumber: '',
         timeline: [
             {

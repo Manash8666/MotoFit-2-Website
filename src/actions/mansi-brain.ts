@@ -5,6 +5,7 @@ import { logMansiExperience } from './mansi-learning';
 import { getSeasonalIntel } from './mansi-seasonal-intel';
 import { generateMansiAutonomousReply } from '@/services/mansi/nlp/autonomous-cortex';
 import { retrieveEngineeringContext } from '@/services/mansi/knowledge-engine';
+import { formatCatalogHitsForFallback, retrievePartsStoreContext } from '@/services/mansi/parts-intel';
 import { WazuhSecurityEngine } from '@/services/mansi/security/wazuh-siem';
 import { checkRateLimit, getCallerIdentifier } from '@/lib/security/rate-limit';
 import { sanitizePlainText } from '@/lib/security/sanitize';
@@ -94,6 +95,9 @@ export async function chatWithMansiBrain(
 
         const techVault = retrieveEngineeringContext(lastUserMessage);
         if (techVault) additions.push(techVault);
+
+        const partsVault = retrievePartsStoreContext(lastUserMessage);
+        if (partsVault) additions.push(partsVault);
 
         if (additions.length > 0) {
             sanitizedHistory[systemIdx] = {
@@ -287,7 +291,12 @@ export async function chatWithMansiBrain(
     }
 
     // 8. Upgraded Autonomous Mechanical Cortex Fallback
-    const autonomousText = generateMansiAutonomousReply(lastUserMessage || rawLast, sanitizedHistory);
+    const queryForFallback = lastUserMessage || rawLast;
+    let autonomousText = generateMansiAutonomousReply(queryForFallback, sanitizedHistory);
+    const catalogHits = formatCatalogHitsForFallback(queryForFallback);
+    if (catalogHits && !/cannot quote|guesswork quotes/i.test(autonomousText)) {
+        autonomousText = `${autonomousText}\n\n${catalogHits}`;
+    }
     recordLog(autonomousText, 'MANSI_AUTONOMOUS_CORTEX');
     return {
         success: true,

@@ -560,6 +560,9 @@ export default function PartsStoreClient() {
                         <span className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-gray-300">
                             Kirtan Complex Shop Collection: PostPaid
                         </span>
+                        <span className="px-2.5 py-1 rounded-md bg-[#22c55e]/15 border border-[#22c55e]/30 text-[#22c55e]">
+                            Free Shipping Above ₹3,999
+                        </span>
                         <span className="px-2.5 py-1 rounded-md bg-[#00d1ff]/10 border border-[#00d1ff]/30 text-[#00d1ff]">
                             Ahmedabad Courier: Pre-Paid Mandatory
                         </span>

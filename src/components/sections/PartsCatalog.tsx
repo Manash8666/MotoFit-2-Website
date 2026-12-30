@@ -13,7 +13,7 @@ const parts = [
         name: 'Titanium Flow Systems',
         brand: 'Akrapovic / RRP',
         category: 'Exhausts',
-        image: '/images/parts/titanium_exhaust.jpg',
+        image: '/images/parts-ai/exhaust-akrapovic.jpg',
         description: 'From 100cc performance to Superbike titanium flow. Optimized for Ahmedabad thermal conditions.',
         priceRange: 'Premium Hardware',
     },

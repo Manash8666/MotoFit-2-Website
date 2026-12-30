@@ -130,6 +130,9 @@ export function PartQuickViewModal({
                                 <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-gray-200">
                                     Min. 10–15 Days Waiting Period
                                 </span>
+                                <span className="px-2 py-0.5 rounded bg-[#22c55e]/10 border border-[#22c55e]/30 text-[#22c55e]">
+                                    Free Shipping Above ₹3,999
+                                </span>
                                 <span className="px-2 py-0.5 rounded bg-[#ff5e1a]/10 border border-[#ff5e1a]/30 text-[#ff5e1a]">
                                     PostPaid Kirtan Complex Pickup · Pre-Paid Ahmedabad Courier
                                 </span>

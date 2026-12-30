@@ -93,3 +93,9 @@ walkthrough.md
 implementation_plan.md
 
 .vercel
+
+# Raw local image source drop folder (optimized assets live in public/images)
+/New Images/
+/sans_classic_parts_mrp.csv
+/royal_enfield_royalerado_mrp.csv
+/scraper.py

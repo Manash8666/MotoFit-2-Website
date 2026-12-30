@@ -19,6 +19,7 @@ import {
     PartCatalogItem,
     formatINR,
     AHMEDABAD_PARTS_AREAS,
+    FREE_SHIPPING_THRESHOLD,
 } from '@/lib/parts-catalog';
 import type { PublicOrderTrackingView } from '@/lib/parts-orders';
 import { PartVisualMedia } from './PartVisualMedia';
@@ -80,6 +81,8 @@ export function PartsCartDrawer({
         0
     );
     const discountSaved = Math.max(0, mrpTotal - netSubtotal);
+    const qualifiesFreeShipping = netSubtotal > FREE_SHIPPING_THRESHOLD;
+    const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD + 1 - netSubtotal);
     const quoteOnlyCount = items
         .filter((item) => item.part.price <= 0)
         .reduce((s, i) => s + i.qty, 0);
@@ -215,6 +218,15 @@ export function PartsCartDrawer({
                                     {confirmedOrder.fulfillment === 'courier'
                                         ? `Ahmedabad Courier (${confirmedOrder.ahmedabadArea})`
                                         : 'In-Person Collection (Kirtan Complex Shop No 9)'}
+                                    {fulfillment === 'courier' ? (
+                                        <span className="text-[#00d1ff]">
+                                            {confirmedOrder.netTotal > FREE_SHIPPING_THRESHOLD
+                                                ? ' · FREE Shipping (Order > ₹3,999)'
+                                                : ' · Standard Ahmedabad Courier Charges Apply'}
+                                        </span>
+                                    ) : (
+                                        <span className="text-[#22c55e]"> · Free Shop Collection</span>
+                                    )}
                                 </p>
                                 <p>
                                     <strong className="text-white">Payment:</strong>{' '}
@@ -379,7 +391,7 @@ export function PartsCartDrawer({
                                         <div>
                                             <p className="text-xs font-bold">Courier Anywhere in Ahmedabad</p>
                                             <p className="text-[11px] font-mono text-[#00d1ff] mt-0.5">
-                                                Pre-Paid Mandatory · Live Shipment Tracking Included
+                                                Pre-Paid Mandatory · FREE Shipping Above ₹{FREE_SHIPPING_THRESHOLD.toLocaleString('en-IN')}
                                             </p>
                                         </div>
                                     </button>
@@ -465,6 +477,18 @@ export function PartsCartDrawer({
                                         Uniform 10% Store Discount
                                     </span>
                                     <span className="font-mono tabular-nums">-{formatINR(discountSaved)}</span>
+                                </div>
+                                <div className="flex items-center justify-between text-gray-300">
+                                    <span>Ahmedabad Shipping</span>
+                                    {fulfillment === 'pickup' ? (
+                                        <span className="font-mono text-[#22c55e]">FREE (Shop Pickup)</span>
+                                    ) : qualifiesFreeShipping ? (
+                                        <span className="font-mono text-[#22c55e]">FREE (Cart &gt; ₹3,999)</span>
+                                    ) : (
+                                        <span className="font-mono text-amber-400 text-[11px]">
+                                            Add {formatINR(remainingForFreeShipping)} for FREE
+                                        </span>
+                                    )}
                                 </div>
                             </div>
                         )}

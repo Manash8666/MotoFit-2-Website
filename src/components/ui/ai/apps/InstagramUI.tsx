@@ -20,9 +20,11 @@ interface InstagramUIProps {
 }
 
 const STORIES = [
-    { title: 'Garage', icon: '🔧', color: '#ff2d75', img: '/images/reels/mansi-day-1.png' },
-    { title: 'Garba', icon: '💃', color: '#f09433', img: '/images/reels/mansi-day-4.png' },
-    { title: 'MotoFit', icon: '💙', color: '#00d1ff', img: '/images/reels/mansi-day-6.png' },
+    { title: 'Chandkheda', icon: '🔧', color: '#ff5e1a', img: '/images/reels/ahmedabad-chandkheda-metro.jpg' },
+    { title: 'Atal Bridge', icon: '🌉', color: '#00d1ff', img: '/images/reels/ahmedabad-atal-bridge-dusk.jpg' },
+    { title: 'Motera', icon: '🏟️', color: '#22c55e', img: '/images/reels/ahmedabad-motera-stadium.jpg' },
+    { title: 'CG Road', icon: '🏍️', color: '#ff2d75', img: '/images/reels/ahmedabad-cg-road-night.jpg' },
+    { title: 'Kankaria', icon: '🎡', color: '#f09433', img: '/images/reels/ahmedabad-kankaria-night.jpg' },
 ];
 
 const REACTION_EMOJIS = ['❤️', '😂', '🔥', '😮', '😢', '👍'];
@@ -58,7 +60,7 @@ export function InstagramUI({ messages: initialMessages, input, setInput, onSend
             {/* Background Image - Persistent Chat Wallpaper */}
             <div
                 className="absolute inset-0 z-0 bg-cover bg-center transition-all duration-700 opacity-30 pointer-events-none"
-                style={{ backgroundImage: `url(${mansiImage || '/images/reels/mansi-day-0.png'})` }}
+                style={{ backgroundImage: `url(${mansiImage || '/images/reels/ahmedabad-flyover-night.jpg'})` }}
             />
             {/* Gradient Overlay for Text Readability */}
             <div className="absolute inset-0 z-0 bg-gradient-to-b from-black/70 via-black/50 to-black/70 pointer-events-none" />

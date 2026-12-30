@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Instagram, Play, Camera } from 'lucide-react';
 import { GlassButton } from '@/components/ui/buttons/GlassButton';
 
-type Category = 'All' | 'Superbike Suite' | 'Royal Enfield Transformations' | 'Performance Lab' | 'The Details';
+type Category = 'All' | 'Superbike Suite' | 'Royal Enfield Transformations' | 'Performance Lab' | 'The Details' | 'Ahmedabad Rides';
 
 const galleryItems = [
     {
@@ -66,9 +66,121 @@ const galleryItems = [
         category: 'The Details',
         description: 'Close-up of custom carbon fiber bodywork layups.',
     },
+    {
+        id: '9',
+        name: 'Superbike Lift Diagnostic Suite',
+        image: '/images/hero/superbike-silhouette-lift.jpg',
+        category: 'Superbike Suite',
+        description: 'Paddock-mounted superbike prepped for torque-spec assembly and ECU tuning.',
+    },
+    {
+        id: '10',
+        name: 'Akrapovic Carbon & Titanium Slip-On',
+        image: '/images/parts-ai/exhaust-akrapovic.jpg',
+        category: 'Performance Lab',
+        description: 'Bench-inspected titanium flow slip-on system ready for AFR calibration.',
+    },
+    {
+        id: '11',
+        name: 'Red Rooster & Twin SS Silencer Setup',
+        image: '/images/parts-ai/exhaust-red-rooster.jpg',
+        category: 'Performance Lab',
+        description: 'DB-killer compliant performance exhaust builds tailored for Royal Enfield.',
+    },
+    {
+        id: '12',
+        name: 'Twin Stainless Tapered Silencers',
+        image: '/images/parts-ai/exhaust-twin-ss.jpg',
+        category: 'Performance Lab',
+        description: 'Brushed 304 stainless twin silencers crafted for Interceptor & GT 650.',
+    },
+    {
+        id: '13',
+        name: 'Arrow Race-Tech Slip-On Flow System',
+        image: '/images/parts-ai/exhaust-arrow.jpg',
+        category: 'Performance Lab',
+        description: 'Lightweight race canister with carbon end-cap for track & highway tuning.',
+    },
+    {
+        id: '14',
+        name: 'Heritage Wing Emblem Chrome & Black Tank',
+        image: '/images/parts-ai/tank-wing-emblem.jpg',
+        category: 'Royal Enfield Transformations',
+        description: 'Hand-striped gloss black & mirror-chrome fuel tank with gold crest emblem.',
+    },
+    {
+        id: '15',
+        name: 'Brushed Alloy Cafe Racer Fuel Tank',
+        image: '/images/parts-ai/tank-cafe-alu.jpg',
+        category: 'Royal Enfield Transformations',
+        description: 'Knee-indented raw alloy cafe racer tank with Monza flip-up filler cap.',
+    },
+    {
+        id: '16',
+        name: 'Olive & Chrome Knee-Pad Vintage Tank',
+        image: '/images/parts-ai/tank-olive-chrome.jpg',
+        category: 'Royal Enfield Transformations',
+        description: 'Custom military matte olive tank featuring classic chrome knee panels.',
+    },
+    {
+        id: '17',
+        name: 'Touring Rack Dual-Cap Pinstripe Tank',
+        image: '/images/parts-ai/tank-dual-cap-rack.jpg',
+        category: 'The Details',
+        description: 'Custom top-rack equipped fuel tank with twin brass knurled breather caps.',
+    },
+    {
+        id: '18',
+        name: 'CNC Handlebar Risers & Link Hardware',
+        image: '/images/parts-ai/risers-silver.jpg',
+        category: 'The Details',
+        description: 'Precision CNC machined billet alloy pullback risers & chassis link arms.',
+    },
+    {
+        id: '19',
+        name: 'MotoFit 2 Armored Riding Gloves & PPF Film',
+        image: '/images/parts-ai/riding-gloves.jpg',
+        category: 'The Details',
+        description: 'Reinforced knuckle-armor touring gloves stocked in our Chandkheda gear bay.',
+    },
+    {
+        id: '20',
+        name: 'Chandkheda Metro Night Run — Yellow GT Build',
+        image: '/images/reels/ahmedabad-chandkheda-metro.jpg',
+        category: 'Ahmedabad Rides',
+        description: 'Mansi out on a night road check with our yellow Royal Enfield MotoFit 2 build.',
+    },
+    {
+        id: '21',
+        name: 'Atal Bridge & Sabarmati Riverfront Twilight',
+        image: '/images/reels/ahmedabad-atal-bridge-night.jpg',
+        category: 'Ahmedabad Rides',
+        description: 'Post-service shakedown ride along Sabarmati Riverfront Promenade, Ahmedabad.',
+    },
+    {
+        id: '22',
+        name: 'Narendra Modi Stadium Motera Night Shakedown',
+        image: '/images/reels/ahmedabad-motera-stadium.jpg',
+        category: 'Ahmedabad Rides',
+        description: '2.5 km from Shop No 9 — Motera midnight test run after full valve & carb sync.',
+    },
+    {
+        id: '23',
+        name: 'Teen Darwaza Heritage Gate & Manek Chowk',
+        image: '/images/reels/ahmedabad-teen-darwaza.jpg',
+        category: 'Ahmedabad Rides',
+        description: 'Classic British-era twin-shock thumper cruising through old Ahmedabad.',
+    },
+    {
+        id: '24',
+        name: 'Kankaria Lakefront & Sabarmati Sunrise',
+        image: '/images/reels/ahmedabad-kankaria-night.jpg',
+        category: 'Ahmedabad Rides',
+        description: 'Weekend rider community run across Kankaria Lakefront Loop, Ahmedabad.',
+    },
 ];
 
-const categories: Category[] = ['All', 'Superbike Suite', 'Royal Enfield Transformations', 'Performance Lab', 'The Details'];
+const categories: Category[] = ['All', 'Superbike Suite', 'Royal Enfield Transformations', 'Performance Lab', 'The Details', 'Ahmedabad Rides'];
 
 export default function GalleryPage() {
     const [activeCategory, setActiveCategory] = useState<Category>('All');

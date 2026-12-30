@@ -73,7 +73,7 @@ export function detectUserLanguage(message: string): UserLanguage {
     }
 
     // Gujarati / Gujlish
-    if (/\b(kem cho|su chale|su khabar|majama|maja ma|kem chho|shu chale|shu khabar|baka|locha|nathi|chhe|che|aavjo|tamare|tamaru|tame|tari|maru|savare|sanje|ghasi|nakho|nakhsho|puchvu|kevi|kevo|kyo|kyare|pan|sathe|thai|jashe|apisu)\b/i.test(text)) {
+    if (/\b(kem cho|su chale|su khabar|majama|maja ma|kem chho|shu chale|shu khabar|baka|locha|nathi|chhe|che|aavjo|tamare|tamaru|tame|tari|maru|savare|sanje|ghasi|nakho|nakhsho|puchvu|kevi|kevo|kyo|kyare|hu pan|tame pan|pan che|pan nathi|sathe|thai|jashe|apisu)\b/i.test(text)) {
         return 'gujarati';
     }
 
@@ -108,7 +108,7 @@ export function detectUserLanguage(message: string): UserLanguage {
     }
 
     // Hindi / Hinglish
-    if (/\b(kaise ho|kaisa hai|kaisi ho|kya haal|kya chal raha|kuch nahi|sab badhiya|kya|kyu|kyon|kaha|kidhar|kab|kaise|kitna|kitne|bhai|bhaiya|didi|yaar|dost|batao|bataiye|karna|karwana|hoga|hogi|hota|hoti|chahiye|nahi|nhi|hai|hain|hoon|tha|thi|the|raha|rahi|meri|mera|apna|apni|aap|tum|hum|mujhe|tumhe|isko|usko|theek|badhiya|shukriya|dhanyavad|garam)\b/i.test(text)) {
+    if (/\b(kaise ho|kaisa hai|kaisi ho|kya haal|kya chal raha|kuch nahi|sab badhiya|kya|kyu|kyon|kaha|kidhar|kab|kaise|kitna|kitne|bhai|bhaiya|didi|yaar|dost|batao|bataiye|karna|karwana|hoga|hogi|hota|hoti|chahiye|nahi|nhi|hai|hain|hoon|tha|thi|aaye the|rahe the|kar rahe the|raha|rahi|meri|mera|apna|apni|aap|tum|hum|mujhe|tumhe|isko|usko|theek|badhiya|shukriya|dhanyavad|garam)\b/i.test(text)) {
         return 'hindi';
     }
 
@@ -576,7 +576,73 @@ export const MANSI_DIALOGUE_RULES: DialogueRule[] = [
         }
     },
 
-    // ── 13. PRICING INQUIRIES (RULE #1: INSPECTION FIRST) ──
+    // ── 12A. PARTS STORE: AHMEDABAD-ONLY GEOGRAPHY POLICY ──
+    {
+        category: 'parts_outside_ahmedabad',
+        patterns: [
+            /\b(outside ahmedabad|other city|other state|outstation|all india|pan india|nationwide|surat|vadodara|baroda|rajkot|mumbai|delhi|pune|bangalore|bengaluru|hyderabad|chennai|kolkata|jaipur)\b.*\b(part|parts|order|courier|deliver|delivery|ship|shipping|send|store|buy)\b/i,
+            /\b(part|parts|order|courier|deliver|delivery|ship|shipping|send|store|buy)\b.*\b(outside ahmedabad|other city|other state|outstation|all india|pan india|nationwide|surat|vadodara|baroda|rajkot|mumbai|delhi|pune|bangalore|bengaluru|hyderabad|chennai|kolkata|jaipur)\b/i
+        ],
+        responses: {
+            english: () => [
+                "The **MotoFit 2 Parts Store (`/parts`)** is strictly **Ahmedabad-exclusive** — we do not courier or ship parts outside Ahmedabad. Within Ahmedabad, you can collect orders **In-Person at MotoFit 2 Kirtan Complex Shop No 9, Chandkheda (PostPaid)** or choose **Pre-Paid Courier anywhere in Ahmedabad** (10–15 Days minimum waiting period, Uniform 10% Off revised MRPs).",
+                "No outstation shipping on Parts Store orders — `/parts` is locked strictly to Ahmedabad riders! You can still pick up your parts **PostPaid** directly from our Kirtan Complex Shop No 9 counter once the **10–15 Days** sourcing window completes."
+            ],
+            hindi: () => [
+                "**MotoFit 2 Parts Store (`/parts`)** sirf **Ahmedabad-only** hai — Ahmedabad ke bahar courier ya shipping available nahi hai. Ahmedabad mein aap **Kirtan Complex Shop No 9, Chandkheda se In-Person Collection (PostPaid)** kar sakte ho ya **Pre-Paid Courier anywhere in Ahmedabad** le sakte ho (minimum **10–15 Days waiting period**, sabhi MRPs par **Uniform 10% Discount**).",
+                "Parts Store orders outstation ship nahi hote — yeh strictly Ahmedabad ke liye hai. Aap 10–15 din ke waiting period ke baad Kirtan Complex shop par aa kar PostPaid pickup kar sakte ho!"
+            ],
+            gujarati: () => [
+                "**MotoFit 2 Parts Store (`/parts`)** matra **Ahmedabad-exclusive** che — Ahmedabad ni bahar courier ke shipping nathi thatu. Ahmedabad ma tame **Kirtan Complex Shop No 9, Chandkheda thi In-Person Collection (PostPaid)** kari sako cho athva **Ahmedabad ma game tya Pre-Paid Courier** mangavi sako cho (**10–15 Days** minimum waiting period ane badha MRPs par **Uniform 10% Discount** sathe)."
+            ]
+        }
+    },
+
+    // ── 12B. PARTS STORE: ORDER & SHIPMENT TRACKING ──
+    {
+        category: 'parts_order_tracking',
+        patterns: [
+            /\b(track shipment|track order|track my order|tracking|shipment status|order status|awb|where is my order|mf2-)\b/i
+        ],
+        responses: {
+            english: () => [
+                "You can track any MotoFit 2 Parts order directly on `/parts`! Click the **\"Track Shipment\"** button at the top of the Parts Store and enter your **Order ID** (format `MF2-YYMMDD-XXXX`) to view your sourcing stage, **10–15 Days** waiting window, Kirtan Complex Shop No 9 pickup readiness (PostPaid) or Ahmedabad courier partner & AWB status (Pre-Paid).",
+                "Got your `MF2-...` Order ID? Hit **Track Shipment** on `/parts` for live milestone tracking, payment status (Pre-Paid vs PostPaid), and courier AWB details across Ahmedabad!"
+            ],
+            hindi: () => [
+                "Apne MotoFit 2 Parts order ko track karne ke liye `/parts` page par upar **\"Track Shipment\"** button par click karo aur apna **Order ID** (`MF2-YYMMDD-XXXX`) daalo! Wahan aapko **10–15 Days** waiting timeline, Kirtan Complex Shop No 9 pickup readiness (PostPaid) ya Ahmedabad courier partner + AWB tracking dikh jayegi.",
+                "Apna `MF2-...` Order ID `/parts` ke **Track Shipment** modal mein enter karo — live order progress, Pre-Paid/PostPaid status aur Ahmedabad courier tracking turant mil jayega!"
+            ],
+            gujarati: () => [
+                "Tamaro MotoFit 2 Parts order track karva mate `/parts` page par upar **\"Track Shipment\"** button par click karo ane **Order ID** (`MF2-YYMMDD-XXXX`) nakho! Tya **10–15 Days** waiting timeline, Kirtan Complex pickup status (PostPaid) ke Ahmedabad courier + AWB details live dekhase."
+            ]
+        }
+    },
+
+    // ── 12C. PARTS STORE: 5,230+ CATALOG, 10% DISCOUNT, FREE SHIPPING > ₹3,999, 10-15 DAYS WAITING ──
+    {
+        category: 'parts_catalog_store',
+        patterns: [
+            /\b(parts page|parts store|parts catalog|catalog|catalogue|crash guards?|leg guards?|engine guards?|bash plates?|sump guards?|radiator grills?|headlight grills?|top racks?|saddle stays?|top box|top boxes|panniers?|tank bags?|backrests?|handlebars?|risers?|footrests?|levers?|riding gloves?|gloves|paddock|waiting period|prepaid|pre-paid|postpaid|post-paid|uniform 10%|10% discount|kirtan complex|courier|free shipping|shipping)\b/i,
+            /\b(exhausts?|silencers?|fog lights?|aux lights?|headlights?|indicators?|windshields?|visors?|seat covers?|phone mounts?|tyre inflators?|puncture kits?|fuel tanks?|petrol tanks?|wheel rims?|alloy wheels?)\b.*\b(price|cost|buy|order|kitna|ketla|available|rate|mrp|parts|store|shop|discount|delivery|shipping)\b/i,
+            /\b(part|parts|accessories)\b.*\b(price|cost|buy|order|kitna|ketla|rate|mrp|discount|delivery|shipping|collection|ship|ahmedabad|hunter|classic|bullet|himalayan|jawa|yezdi|yamaha|ktm|honda)\b/i
+        ],
+        responses: {
+            english: () => [
+                "Our **MotoFit 2 Parts Store (`/parts`)** carries **5,230+ MotoFit 2 branded parts & gear** across **9 Store Departments** (₹75 – ₹1,93,928 + 12 Quote-on-Request custom builds). Every catalog MRP includes a **Uniform 10% Store Discount**, with a **10–15 Days minimum waiting period**.\n\n**Shipping & Payment (Ahmedabad Exclusive):**\n• **Free Shipping**: FREE Ahmedabad shipping on cart value **above ₹3,999**\n• **In-Person Collection** at MotoFit 2, Shop No 9, Kirtan Complex, Chandkheda: **PostPaid**\n• **Courier anywhere in Ahmedabad**: **Pre-Paid mandatory**\n• **Live Tracking**: Use **Track Shipment** (`MF2-...`) right on `/parts`!",
+                "Browse all **5,230+ MotoFit 2 parts** on `/parts` filtered by Bike Model & Department! All items get a **Uniform 10% Off revised MRP**, **Free Ahmedabad shipping above ₹3,999**, and a **10–15 Days** minimum waiting period. Pick up **PostPaid** at Kirtan Complex Shop No 9 or book **Pre-Paid Courier** anywhere inside Ahmedabad!"
+            ],
+            hindi: () => [
+                "**MotoFit 2 Parts Store (`/parts`)** par **5,230+ MotoFit 2 branded parts & riding accessories** **9 Departments** mein listed hain (₹75 – ₹1,93,928) — sabhi revised MRPs par **Uniform 10% Discount** aur cart value **₹3,999 se upar FREE Shipping** milti hai! Sabhi orders par minimum **10–15 Days waiting period** rehta hai.\n\n**Delivery & Payment (Sirf Ahmedabad):**\n• **Free Shipping**: ₹3,999 se upar cart value par FREE Ahmedabad delivery\n• **In-Person Collection** (MotoFit 2, Kirtan Complex Shop No 9, Chandkheda): **PostPaid**\n• **Courier anywhere in Ahmedabad**: **Pre-Paid mandatory**\n• Order place hone ke baad `/parts` par **Track Shipment** (`MF2-...`) se live status track kar sakte ho!",
+                "Aap `/parts` page par bike model filter karke exact 10% discounted price, **₹3,999+ par Free Shipping**, aur **10–15 Days** waiting period ke saath order bag mein add kar sakte ho!"
+            ],
+            gujarati: () => [
+                "**MotoFit 2 Parts Store (`/parts`)** par **5,230+ MotoFit 2 branded parts & gear** **9 Departments** ma available che (₹75 – ₹1,93,928), badha revised MRPs par **Uniform 10% Discount** ane **₹3,999 thi vadhare cart value par FREE Shipping** sathe! Badha orders par minimum **10–15 Days waiting period** rahe che.\n\n**Ahmedabad-Only Collection & Courier:**\n• **In-Person Collection** (MotoFit 2, Kirtan Complex Shop No 9, Chandkheda): **PostPaid**\n• **Courier anywhere in Ahmedabad**: **Pre-Paid mandatory (Free above ₹3,999)**\n• `/parts` par **Track Shipment** (`MF2-...`) thi tamaru order live track pan kari sako cho!"
+            ]
+        }
+    },
+
+    // ── 13. PRICING INQUIRIES (RULE #1: INSPECTION FIRST FOR WORKSHOP REPAIRS) ──
     {
         category: 'pricing_rule1',
         patterns: [
@@ -584,16 +650,16 @@ export const MANSI_DIALOGUE_RULES: DialogueRule[] = [
         ],
         responses: {
             english: () => [
-                "MotoFit 2 Rule #1: We never give blind guesswork quotes over chat! Your bike gets mounted on our hydraulic lift, thoroughly inspected, and only then do we provide a transparent, itemized estimate for genuine parts and fair labor. Zero hidden surprises! 💯",
-                "Accurate pricing depends strictly on your bike's exact mechanical condition. We don't believe in dishonest estimates. Drop by our Chandkheda workshop — initial physical inspection is completely on the house!"
+                "For **workshop repairs & service labor**, MotoFit 2 Rule #1 applies: zero guesswork quotes over chat — we inspect your bike free on the hydraulic lift first and give an itemized estimate! (For **MotoFit 2 Parts Store accessories & gear**, check `/parts` for live **Uniform 10% Off** catalog prices, **10–15 Days** waiting period, PostPaid shop pickup or Pre-Paid Ahmedabad courier.) 💯",
+                "Workshop labor & overhaul costs strictly depend on physical lift inspection at Shop No 9 (100% free checkup). Looking for a **MotoFit 2 branded accessory or spare part**? Head to `/parts` for exact catalog prices with a **Uniform 10% Discount**!"
             ],
             hindi: () => [
-                "MotoFit 2 ka Rule #1: Chat par andaza laga kar customer ko mislead nahi karna! Bike lift par chadhegi, inspection hoga, phir genuine parts aur fair labor ka crystal-clear estimate milega. Zero hidden charges! 💯",
-                "Price strictly bike ki exact condition par depend karta hai. Chandkheda workshop aa jao, inspection pehle free mein kar denge, uske baad hi kaam shuru hoga!"
+                "**Workshop service aur repair labor** ke liye MotoFit 2 ka Rule #1: Chat par tukka rate nahi! Bike lift par free check hogi aur phir itemized estimate milega. Agar **MotoFit 2 Parts Store ke parts/accessories** ki price dekhni hai toh `/parts` par live catalog prices (**Uniform 10% Discount**, 10–15 Days waiting, Ahmedabad only) check karo! 💯",
+                "Repair estimate bike ki condition dekh kar hi banta hai (Chandkheda Shop No 9 par free checkup). Parts Store products ke exact rates aur bike fitment `/parts` par live listed hain!"
             ],
             gujarati: () => [
-                "Baka, MotoFit 2 nu Rule #1: Chat par andaje price aapi ne customer ne gumrah nathi karvu! Bike lift par chadhse, mechanical inspection thase, pachi genuine parts ane fair labor nu crystal-clear estimate aapis. No hidden surprises! 💯",
-                "Price depends strictly on your bike's exact condition baka. Jugaad pricing garage ma nathi chalti. Chandkheda aavi jao, pehla inspection free ma kari apisu, pachi work start karisu!"
+                "Baka, **workshop service ane repair labor** mate MotoFit 2 nu Rule #1: Chat par andaje rate nathi aapvu — Shop No 9 par lift inspection (100% free) pachi clear estimate malse! Ane jo **MotoFit 2 Parts Store accessories** na exact price jova hoy toh `/parts` par live **Uniform 10% Discount** sathe listed che! 💯",
+                "Repair charge bike ni exact condition par depend kare che baka. Parts & gear na live Ahmedabad-only catalog rates mate `/parts` check karo!"
             ],
             marathi: () => [
                 "MotoFit 2 cha Rule #1: Chat var andaje price sangun customer la fasvaycha nahi! Bike lift var chadhel, inspection hoil, nantar genuine parts aani fair labor cha transparent estimate dila jail! 💯"
@@ -952,7 +1018,7 @@ export function generateMansiAutonomousReply(
         if (rule.patterns.some((p) => p.test(trimmed))) {
             const candidates = resolveLanguageResponse(rule.responses, lang, context);
             const chosen = pickNonRepeating(candidates);
-            if (engineeringHits.length > 0 && ['tuning_performance', 'bike_models', 'location_timings'].includes(rule.category) === false) {
+            if (engineeringHits.length > 0 && ['tuning_performance', 'bike_models', 'location_timings', 'parts_outside_ahmedabad', 'parts_order_tracking', 'parts_catalog_store'].includes(rule.category) === false) {
                 return `${chosen}\n\n🔧 **Workshop Spec Note:** ${engineeringHits[0].summary}`;
             }
             return chosen;

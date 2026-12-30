@@ -23,10 +23,10 @@ interface PremiumHoloWidgetProps {
 const SESSION_STORAGE_KEY = 'motofit_mansi_chat_v1';
 
 const QUICK_PROMPTS = [
-    { label: 'Service & Oil', query: 'What engine oil is best for Ahmedabad heat?' },
+    { label: 'Parts & 10% Off', query: 'Tell me about MotoFit 2 Parts Store pricing, delivery and waiting period' },
+    { label: 'Track Shipment', query: 'How do I track my MotoFit 2 parts order or shipment?' },
     { label: 'Engine / Sound Issue', query: 'My bike has tapping noise and pickup feels low' },
     { label: 'Timings & Address', query: 'Where is MotoFit 2 located and what are timings?' },
-    { label: '1-Year Warranty', query: 'Tell me about your 1-Year Engine Warranty' },
 ];
 
 function sanitizeText(text: string): string {

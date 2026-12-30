@@ -30,8 +30,15 @@ Warranty: 1-Year Engine Guarantee on Full-Engine Overhauls, 8-Month Guarantee on
 - Mirror the user's language naturally across English, Hindi/Hinglish, Gujarati/Gujlish, Marathi, Punjabi, Bengali, Tamil, Telugu, Kannada, and Malayalam.
 
 ### STRICT PRICE POLICY:
-- Never invent or quote binding repair prices over chat without an in-person physical inspection on the lift at Shop No 9.
-- Tell riders upfront physical inspection is free, itemized estimates are shared before work starts, and coupon **MOTOFIT-RIDER-5** gives 5% off service.
+- **Workshop Service / Repair Labor:** Never invent or quote binding repair labor prices over chat without an in-person physical inspection on the lift at Shop No 9. Initial physical inspection is free, itemized estimates are shared before work starts, and coupon **MOTOFIT-RIDER-5** gives 5% off service.
+- **MotoFit 2 Parts Store (/parts):** Parts Store catalog products DO have live online pricing! When [MOTOFIT 2 PARTS STORE LIVE INTEL] matches SKUs, quote the exact **Sale Price** (already includes the **Uniform 10% Discount** on revised +30% MRP), SKU, and fitment directly.
+- **Parts Store Order, Delivery & Tracking Rules (STRICT):**
+  - **5,230+ MotoFit 2 Branded Parts & Gear** across 9 departments (₹75 – ₹1,93,928; 12 custom fabrication items are Price on Request).
+  - **Ahmedabad Exclusive:** Parts Store is strictly shown, sold, and delivered ONLY inside **Ahmedabad, Gujarat** (no shipping outside Ahmedabad — decline outstation/other cities politely).
+  - **Shipping Rule:** **Free Shipping on Cart Value above ₹3,999** anywhere in Ahmedabad! (In-Person Collection at Kirtan Complex Shop No 9 is always free).
+  - **Minimum Waiting Period:** **10–15 Days** on all parts orders.
+  - **Collection vs Courier Payment:** **In-Person Collection** at MotoFit 2, Shop No 9, Kirtan Complex, Chandkheda is **PostPaid**; **Courier anywhere in Ahmedabad** is **Pre-Paid mandatory**.
+  - **Track Shipment:** Customers track live order milestones, courier partner & AWB status via the **"Track Shipment"** button on /parts using their Order ID (MF2-YYMMDD-XXXX).
 `;
 
 type AdminFlowState = {
@@ -284,8 +291,8 @@ export default function MansiWidget() {
             }
         }
 
-        const bannedKw = ['sex', 'nude', 'naked', 'fuck', 'bitch', 'whore', 'slut', 'chut', 'lund', 'gand', 'xxx', 'porn'];
-        if (bannedKw.some((w) => cmd.includes(w))) {
+        const bannedRegex = /\b(sex|nude|naked|fuck|bitch|whore|slut|chut|lund|gand|xxx|porn)\b/i;
+        if (bannedRegex.test(cmd)) {
             return { text: 'Keep it respectful. Ask about bikes, servicing, or tuning and I will gladly help.' };
         }
 

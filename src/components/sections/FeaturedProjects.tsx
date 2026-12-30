@@ -34,7 +34,7 @@ export default function FeaturedProjects({ projects }: Props) {
                         className="lg:col-span-2 relative h-[400px] bg-[#0a0a0a] rounded-2xl overflow-hidden group border border-[#262626] hover:border-[#ff5e1a]/50 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5e1a]"
                     >
                         <Image
-                            src="https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&q=80"
+                            src="/images/reels/ahmedabad-sabarmati-sunrise.jpg"
                             alt="Interceptor 650 Complete Service at MotoFit 2 Ahmedabad"
                             fill
                             className="object-cover group-hover:scale-105 transition-transform duration-500"

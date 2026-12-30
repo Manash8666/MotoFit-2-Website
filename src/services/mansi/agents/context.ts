@@ -25,9 +25,9 @@ export class MansiContext {
             greeting: 'About page pe ho? Haan, this is the fam. Akshat bhai started this from scratch. Koi sawaal ho to bolo! 💙'
         },
         '/parts': {
-            name: 'Parts Catalog',
-            hint: 'User is browsing parts. They need genuine parts — oils, filters, brakes, tyres. Emphasize quality and genuineness.',
-            greeting: 'Parts dekh rahe ho? Sirf genuine stock hai yaha — Motul, Brembo, Rolon. Kya chahiye? 🛒'
+            name: 'MotoFit 2 Parts Store',
+            hint: 'User is browsing the MotoFit 2 Ahmedabad-only Parts Store (/parts) featuring 5,230+ branded parts across 9 departments with a Uniform 10% Discount on revised MRPs, Free Shipping on cart values above ₹3,999, 10-15 days minimum waiting period, PostPaid in-person collection at Kirtan Complex Shop No 9, Pre-Paid Ahmedabad-only courier, and live MF2 Order Tracking.',
+            greeting: 'Browsing the MotoFit 2 Parts Store? All 5,230+ MotoFit 2 branded parts carry a Uniform 10% Discount with Free Shipping above ₹3,999 inside Ahmedabad (PostPaid In-Person Collection at Kirtan Complex Shop No 9 or Pre-Paid Ahmedabad Courier, 10–15 Days min. wait, plus live Track Shipment). Which bike are you upgrading? 🛒🔧'
         },
         '/blog': {
             name: 'Blog',

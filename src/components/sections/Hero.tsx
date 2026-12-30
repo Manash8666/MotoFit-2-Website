@@ -10,9 +10,9 @@ import InstagramPortal3D from '../interactive/InstagramPortal3D';
 import { useBooking } from '@/context/BookingContext';
 
 const HERO_IMAGES = [
-    'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?q=80&w=2070&auto=format&fit=crop',
-    'https://images.unsplash.com/photo-1626847037657-fd3622613ce3?q=80&w=2070&auto=format&fit=crop',
-    'https://images.unsplash.com/photo-1600705722908-bab1e61c0b4d?q=80&w=2069&auto=format&fit=crop',
+    '/images/hero/superbike-silhouette-lift.jpg',
+    '/images/reels/ahmedabad-motera-stadium.jpg',
+    '/images/reels/ahmedabad-atal-bridge-night.jpg',
 ];
 
 const CAPTIONS = [

@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-    title: 'Bike Parts & Accessories Store in Ahmedabad (1,554+ SKUs)',
+    title: 'Bike Parts & Accessories Store in Ahmedabad (5,230+ SKUs)',
     description:
-        'Exclusively for Ahmedabad riders: Shop 1,554+ MotoFit 2 motorcycle exhausts, crash guards, fog lights, seats, racks, mirrors & alloy wheels for counter pickup, local Ahmedabad delivery & workshop fitment at Shop No 9, Chandkheda, Ahmedabad.',
+        'Exclusively for Ahmedabad riders: Shop 5,230+ MotoFit 2 motorcycle exhausts, fuel tanks, crash guards, fog lights, seats, racks, mirrors & alloy wheels — Uniform 10% Discount & Free Ahmedabad Shipping above ₹3,999.',
     keywords: [
         'bike parts Ahmedabad',
         'motorcycle accessories Chandkheda',
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     openGraph: {
         title: 'MotoFit 2 Parts Store — Exclusive Ahmedabad Motorcycle Hardware Catalog',
         description:
-            'Browse 1,554+ MotoFit 2 parts differentiated by category and bike fitment. Available exclusively in Ahmedabad for Chandkheda Shop No 9 installation & local Ahmedabad pickup.',
+            'Browse 5,230+ MotoFit 2 parts differentiated by category and bike fitment with Uniform 10% Discount & Free Ahmedabad Shipping above ₹3,999.',
         url: 'https://motofit2.in/parts',
         siteName: 'MotoFit 2 Ahmedabad',
         locale: 'en_IN',
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
         card: 'summary_large_image',
         title: 'MotoFit 2 Bike Parts Store — Ahmedabad Only',
         description:
-            '1,554+ MotoFit 2 parts & accessories exclusively for Ahmedabad riders at Shop No 9, Chandkheda.',
+            '5,230+ MotoFit 2 parts & accessories exclusively for Ahmedabad riders (Free Shipping above ₹3,999).',
         images: ['/images/parts-ai/exhaust-silencer.jpg'],
     },
     other: {
