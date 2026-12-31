@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Instagram, Play, Camera } from 'lucide-react';
 import { GlassButton } from '@/components/ui/buttons/GlassButton';
 
-type Category = 'All' | 'Superbike Suite' | 'Royal Enfield Transformations' | 'Performance Lab' | 'The Details' | 'Ahmedabad Rides';
+type Category = 'All' | 'Superbike Suite' | 'Royal Enfield Transformations' | 'Performance Lab' | 'The Details';
 
 const galleryItems = [
     {
@@ -143,44 +143,9 @@ const galleryItems = [
         category: 'The Details',
         description: 'Reinforced knuckle-armor touring gloves stocked in our Chandkheda gear bay.',
     },
-    {
-        id: '20',
-        name: 'Chandkheda Metro Night Run — Yellow GT Build',
-        image: '/images/reels/ahmedabad-chandkheda-metro.jpg',
-        category: 'Ahmedabad Rides',
-        description: 'Mansi out on a night road check with our yellow Royal Enfield MotoFit 2 build.',
-    },
-    {
-        id: '21',
-        name: 'Atal Bridge & Sabarmati Riverfront Twilight',
-        image: '/images/reels/ahmedabad-atal-bridge-night.jpg',
-        category: 'Ahmedabad Rides',
-        description: 'Post-service shakedown ride along Sabarmati Riverfront Promenade, Ahmedabad.',
-    },
-    {
-        id: '22',
-        name: 'Narendra Modi Stadium Motera Night Shakedown',
-        image: '/images/reels/ahmedabad-motera-stadium.jpg',
-        category: 'Ahmedabad Rides',
-        description: '2.5 km from Shop No 9 — Motera midnight test run after full valve & carb sync.',
-    },
-    {
-        id: '23',
-        name: 'Teen Darwaza Heritage Gate & Manek Chowk',
-        image: '/images/reels/ahmedabad-teen-darwaza.jpg',
-        category: 'Ahmedabad Rides',
-        description: 'Classic British-era twin-shock thumper cruising through old Ahmedabad.',
-    },
-    {
-        id: '24',
-        name: 'Kankaria Lakefront & Sabarmati Sunrise',
-        image: '/images/reels/ahmedabad-kankaria-night.jpg',
-        category: 'Ahmedabad Rides',
-        description: 'Weekend rider community run across Kankaria Lakefront Loop, Ahmedabad.',
-    },
 ];
 
-const categories: Category[] = ['All', 'Superbike Suite', 'Royal Enfield Transformations', 'Performance Lab', 'The Details', 'Ahmedabad Rides'];
+const categories: Category[] = ['All', 'Superbike Suite', 'Royal Enfield Transformations', 'Performance Lab', 'The Details'];
 
 export default function GalleryPage() {
     const [activeCategory, setActiveCategory] = useState<Category>('All');

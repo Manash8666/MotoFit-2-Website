@@ -1,31 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import Image from 'next/image';
 import { MapPin, Navigation, Clock } from 'lucide-react';
-
-const LANDMARK_RIDES = [
-    {
-        title: 'Chandkheda HQ Corridor',
-        subtitle: 'Metro Night Test Run · Kirtan Complex Base',
-        image: '/images/reels/ahmedabad-chandkheda-metro.jpg',
-    },
-    {
-        title: 'Motera Stadium Blvd',
-        subtitle: '2.5 km from Workshop · Pickup Hub',
-        image: '/images/reels/ahmedabad-motera-front.jpg',
-    },
-    {
-        title: 'Sabarmati & Atal Bridge',
-        subtitle: 'Riverfront Dawn & Night Builds',
-        image: '/images/reels/ahmedabad-riverfront-rainbow.jpg',
-    },
-    {
-        title: 'CG Road & Old City',
-        subtitle: 'Daily Rider Service & Parts Courier Zone',
-        image: '/images/reels/ahmedabad-cg-road-night.jpg',
-    },
-];
 
 const AREAS = [
     { name: 'Chandkheda (HQ)', dist: 'Base Hub', active: true },
@@ -126,29 +102,6 @@ export default function AhmedabadReach() {
                             <p className="text-xl font-bold text-white">Open Sundays</p>
                             <p className="text-xs font-mono text-gray-400 mt-1">Closed Wednesdays</p>
                         </div>
-                    </div>
-
-                    {/* Ahmedabad Rider Runs Visual Strip */}
-                    <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        {LANDMARK_RIDES.map((spot) => (
-                            <div
-                                key={spot.title}
-                                className="group relative aspect-[4/3] rounded-2xl overflow-hidden border border-[#222] bg-[#0a0a0a] hover:border-[#ff5e1a]/50 transition-colors"
-                            >
-                                <Image
-                                    src={spot.image}
-                                    alt={`${spot.title} — MotoFit 2 Ahmedabad Service Network`}
-                                    fill
-                                    className="object-cover group-hover:scale-105 transition-transform duration-500 opacity-85 group-hover:opacity-100"
-                                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
-                                <div className="absolute bottom-3 left-3.5 right-3.5">
-                                    <p className="text-xs font-bold text-white uppercase tracking-wide">{spot.title}</p>
-                                    <p className="text-[11px] font-mono text-[#ff5e1a] truncate">{spot.subtitle}</p>
-                                </div>
-                            </div>
-                        ))}
                     </div>
                 </div>
             </div>

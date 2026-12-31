@@ -11,8 +11,8 @@ import { useBooking } from '@/context/BookingContext';
 
 const HERO_IMAGES = [
     '/images/hero/superbike-silhouette-lift.jpg',
-    '/images/reels/ahmedabad-motera-stadium.jpg',
-    '/images/reels/ahmedabad-atal-bridge-night.jpg',
+    '/images/hero/ducati-panigale.png',
+    '/images/hero/bmw-s1000rr.png',
 ];
 
 const CAPTIONS = [
