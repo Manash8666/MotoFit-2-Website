@@ -24,6 +24,7 @@ export interface PartCatalogItem {
     mrp: number;
     price: number;
     discountPercent?: number;
+    inStock?: boolean;
     sku: string;
 }
 
@@ -156,8 +157,8 @@ export const FREE_SHIPPING_THRESHOLD = 3999;
 
 export const AHMEDABAD_PARTS_FAQS = [
     {
-        question: 'How do collection, Ahmedabad courier, free shipping, and payment terms work on MotoFit 2 Parts?',
-        answer: 'All orders carry a uniform 10% discount on revised MRP (+30%) and have a minimum waiting period of 10–15 days. Shipping is FREE anywhere in Ahmedabad on cart values above ₹3,999. You can also collect orders in person from MotoFit 2, Shop No 9, Kirtan Complex, Chandkheda with PostPaid payment (always free pickup), or choose Courier anywhere in Ahmedabad with Pre-Paid payment.',
+        question: 'How do stock availability, collection, Ahmedabad courier, free shipping, and payment terms work on MotoFit 2 Parts?',
+        answer: 'All 5,231+ catalog stocks are available and carry a uniform 10% discount on revised MRPs with a minimum waiting period of 10–15 days. Shipping is FREE anywhere in Ahmedabad on cart values above ₹3,999. You can also collect orders in person from MotoFit 2, Shop No 9, Kirtan Complex, Chandkheda with PostPaid payment (always free pickup), or choose Courier anywhere in Ahmedabad with Pre-Paid payment.',
     },
     {
         question: 'How can I track my MotoFit 2 Parts order or courier shipment?',

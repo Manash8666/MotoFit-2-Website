@@ -92,9 +92,12 @@ export function PartQuickViewModal({
                                 sizes="(max-width: 640px) 100vw, 260px"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
-                            <div className="absolute top-2.5 left-2.5">
+                            <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
                                 <span className="px-2 py-0.5 rounded bg-[#ff5e1a] text-black text-[10px] font-black uppercase tracking-wider">
                                     {part.brand || 'MotoFit 2'}
+                                </span>
+                                <span className="px-2 py-0.5 rounded bg-[#22c55e] text-black text-[10px] font-black uppercase tracking-wider">
+                                    In Stock
                                 </span>
                             </div>
                             <div className="absolute bottom-3 left-3 right-3">
@@ -127,6 +130,9 @@ export function PartQuickViewModal({
                             </div>
 
                             <div className="flex flex-wrap gap-1.5 text-[11px] font-mono">
+                                <span className="px-2 py-0.5 rounded bg-[#22c55e]/20 border border-[#22c55e]/40 text-[#22c55e] font-bold">
+                                    In Stock · Ready to Order
+                                </span>
                                 <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-gray-200">
                                     Min. 10–15 Days Waiting Period
                                 </span>

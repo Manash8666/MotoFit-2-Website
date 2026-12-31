@@ -509,7 +509,7 @@ export default function PartsStoreClient() {
                                 <span className="text-[#00d1ff]">Ahmedabad</span>
                             </h1>
                             <p className="text-xs sm:text-sm text-gray-400">
-                                {PARTS_CATALOG.length.toLocaleString('en-IN')} MotoFit 2 branded parts · Uniform 10% Off All MRPs · PostPaid Kirtan Complex Pickup or Pre-Paid Ahmedabad Courier (10–15 Days Min. Wait)
+                                All {PARTS_CATALOG.length.toLocaleString('en-IN')} MotoFit 2 branded parts In Stock · Uniform 10% Off All MRPs · Free Shipping Above ₹3,999 · PostPaid Kirtan Complex Pickup or Pre-Paid Ahmedabad Courier (10–15 Days Min. Wait)
                             </p>
                         </div>
 
@@ -550,6 +550,9 @@ export default function PartsStoreClient() {
 
                     {/* Store Policy Bar */}
                     <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                        <span className="px-2.5 py-1 rounded-md bg-[#22c55e]/20 border border-[#22c55e]/40 text-[#22c55e] font-semibold">
+                            All Stocks Available
+                        </span>
                         <span className="px-2.5 py-1 rounded-md bg-[#22c55e]/15 border border-[#22c55e]/30 text-[#22c55e]">
                             Uniform 10% Store Discount
                         </span>
@@ -954,6 +957,9 @@ export default function PartsStoreClient() {
                                                         <span className="px-2 py-0.5 rounded bg-[#ff5e1a] text-black text-[10px] font-black uppercase tracking-wider">
                                                             {part.brand || 'MotoFit 2'}
                                                         </span>
+                                                        <span className="px-2 py-0.5 rounded bg-[#22c55e] text-black text-[10px] font-black uppercase tracking-wider">
+                                                            In Stock
+                                                        </span>
                                                     </div>
                                                     {part.sku && (
                                                         <span className="absolute top-3 right-3 px-2 py-0.5 rounded bg-black/75 border border-white/15 text-[10px] font-mono text-gray-200">
@@ -1121,7 +1127,8 @@ export default function PartsStoreClient() {
                                                         {part.type}
                                                     </td>
                                                     <td className="py-3 px-3 font-mono text-[11px] text-gray-400 whitespace-nowrap">
-                                                        {part.sku || '—'}
+                                                        <div>{part.sku || '—'}</div>
+                                                        <div className="text-[10px] text-[#22c55e]">In Stock</div>
                                                     </td>
                                                     <td className="py-3 px-3 text-right font-bold text-white tabular-nums whitespace-nowrap">
                                                         <div>{formatINR(part.price)}</div>

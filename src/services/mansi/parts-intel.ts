@@ -167,8 +167,8 @@ export function retrievePartsStoreContext(userMessage: string): string {
     const deptSummary = DEPARTMENTS.map((d) => d.id).join(', ');
     const header = [
         '### [MOTOFIT 2 PARTS STORE LIVE INTEL — /parts]',
-        `- Store Scope: ${PARTS_CATALOG.length.toLocaleString('en-IN')} MotoFit 2 branded two-wheeler parts & riding accessories across ${DEPARTMENTS.length} departments (${deptSummary}).`,
-        '- Pricing Rule: Revised MRP (+30%) with a **Uniform 10% Store Discount** applied across the entire catalog (`₹75` to `₹1,93,928`; 12 custom fabrication items are Quote on Request). Parts Store items HAVE exact online catalog prices — quote them directly instead of saying "cannot quote without inspection" (lift inspection applies ONLY to workshop service/repair labor).',
+        '- Store Scope & Stock: All ' + PARTS_CATALOG.length.toLocaleString('en-IN') + ` MotoFit 2 branded parts & gear are **In Stock / Available** across ${DEPARTMENTS.length} departments (${deptSummary}).`,
+        '- Pricing Rule: Revised MRP (+30% standard / +35% Classic Royal Enfield range) with a **Uniform 10% Store Discount** applied across the catalog (`₹75` to `₹2,00,475`; 12 custom items are Quote on Request). Parts Store items HAVE exact online catalog prices — quote them directly instead of saying "cannot quote without inspection" (lift inspection applies ONLY to workshop service/repair labor).',
         '- Shipping Rule: **FREE Ahmedabad Courier Shipping on Cart Value above ₹3,999** (In-Person Collection at Kirtan Complex Shop No 9 is always free).',
         '- Minimum Waiting Period: **10–15 Days** minimum waiting period on all parts orders.',
         '- Fulfillment & Payment Terms:',

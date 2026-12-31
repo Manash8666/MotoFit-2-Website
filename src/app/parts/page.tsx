@@ -16,7 +16,7 @@ export default function PartsPage() {
                 name: 'MotoFit 2 Parts Store Ahmedabad',
                 url: 'https://motofit2.in/parts',
                 telephone: '+917259625881',
-                priceRange: '₹75 - ₹1,93,928',
+                priceRange: '₹75 - ₹2,00,475',
                 currenciesAccepted: 'INR',
                 paymentAccepted: 'Cash, UPI, Credit Card, Debit Card',
                 address: {
