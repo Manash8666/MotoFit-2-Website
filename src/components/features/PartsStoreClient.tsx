@@ -23,6 +23,11 @@ import {
     MapPin,
     PackageSearch,
     Clock,
+    Heart,
+    GitCompareArrows,
+    Sparkles,
+    History,
+    BookmarkCheck,
 } from 'lucide-react';
 import {
     PARTS_CATALOG,
@@ -35,15 +40,25 @@ import {
     formatINR,
     getDepartmentMeta,
 } from '@/lib/parts-catalog';
+import {
+    scorePartMatch,
+    getInstantSuggestions,
+    getRelatedCompatibleParts,
+} from '@/lib/parts-search';
 import type { PublicOrderTrackingView } from '@/lib/parts-orders';
 import { PartDepartmentIcon } from './parts/PartDepartmentIcon';
 import { PartQuickViewModal } from './parts/PartQuickViewModal';
 import { PartsCartDrawer, CartItem } from './parts/PartsCartDrawer';
 import { TrackOrderModal } from './parts/TrackOrderModal';
 import { PartVisualMedia } from './parts/PartVisualMedia';
+import { CompareDrawerModal } from './parts/CompareDrawerModal';
 
 const CART_STORAGE_KEY = 'motofit_parts_cart_v1';
 const ORDERS_STORAGE_KEY = 'motofit_recent_orders_v1';
+const WISHLIST_STORAGE_KEY = 'motofit_wishlist_v1';
+const GARAGE_STORAGE_KEY = 'motofit_my_garage_v1';
+const RECENT_PARTS_STORAGE_KEY = 'motofit_recent_parts_v1';
+const PARTS_BY_ID = new Map(PARTS_CATALOG.map((p) => [p.id, p]));
 
 type PriceTier = 'all' | 'under-1500' | '1500-5000' | '5000-15000' | 'over-15000' | 'quote';
 type FitmentScope = 'all' | 'model-specific' | 'universal';
@@ -79,42 +94,51 @@ function matchesPriceTier(price: number, tier: PriceTier): boolean {
 
 export default function PartsStoreClient() {
     const gridTopRef = useRef<HTMLDivElement>(null);
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const searchBoxRef = useRef<HTMLDivElement>(null);
 
     // Filtering & view state
     const [searchQuery, setSearchQuery] = useState('');
+    const [searchFocused, setSearchFocused] = useState(false);
     const [selectedDept, setSelectedDept] = useState<'all' | DepartmentId>('all');
     const [selectedSubType, setSelectedSubType] = useState<string>('all');
     const [selectedBrand, setSelectedBrand] = useState<string>('all');
     const [selectedModel, setSelectedModel] = useState<string>('all');
     const [priceTier, setPriceTier] = useState<PriceTier>('all');
     const [fitmentScope, setFitmentScope] = useState<FitmentScope>('all');
+    const [wishlistOnly, setWishlistOnly] = useState(false);
     const [sortBy, setSortBy] = useState<SortOption>('featured');
     const [viewMode, setViewMode] = useState<ViewMode>('grid');
     const [pageSize, setPageSize] = useState<number>(24);
     const [currentPage, setCurrentPage] = useState<number>(1);
     const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
     const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+    const [urlHydrated, setUrlHydrated] = useState(false);
 
-    // Interactive modals & shopping bag state
+    // Interactive modals, garage, wishlist, compare & shopping bag state
     const [quickViewPart, setQuickViewPart] = useState<PartCatalogItem | null>(null);
     const [isCartOpen, setIsCartOpen] = useState(false);
     const [cartItems, setCartItems] = useState<CartItem[]>([]);
+    const [wishlistIds, setWishlistIds] = useState<number[]>([]);
+    const [garageBikes, setGarageBikes] = useState<string[]>([]);
+    const [compareIds, setCompareIds] = useState<number[]>([]);
+    const [isCompareOpen, setIsCompareOpen] = useState(false);
+    const [recentPartIds, setRecentPartIds] = useState<number[]>([]);
     const [isTrackerOpen, setIsTrackerOpen] = useState(false);
     const [activeTrackOrderId, setActiveTrackOrderId] = useState<string | null>(null);
     const [recentOrderIds, setRecentOrderIds] = useState<string[]>([]);
     const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-    // Hydrate cart and recent order IDs from localStorage safely
+    // Hydrate persisted store data & URL query filters
     useEffect(() => {
         try {
             const raw = localStorage.getItem(CART_STORAGE_KEY);
             if (raw) {
                 const parsed = JSON.parse(raw) as { id: number; qty: number }[];
                 if (Array.isArray(parsed)) {
-                    const byId = new Map(PARTS_CATALOG.map((p) => [p.id, p]));
                     const restored: CartItem[] = [];
                     for (const entry of parsed) {
-                        const part = byId.get(entry.id);
+                        const part = PARTS_BY_ID.get(entry.id);
                         if (part && entry.qty > 0) {
                             restored.push({ part, qty: Math.min(20, Math.round(entry.qty)) });
                         }
@@ -129,20 +153,159 @@ export default function PartsStoreClient() {
                     setRecentOrderIds(parsedIds.filter((x): x is string => typeof x === 'string').slice(0, 6));
                 }
             }
+            const rawWish = localStorage.getItem(WISHLIST_STORAGE_KEY);
+            if (rawWish) {
+                const wIds = JSON.parse(rawWish);
+                if (Array.isArray(wIds)) {
+                    setWishlistIds(wIds.filter((id): id is number => typeof id === 'number' && PARTS_BY_ID.has(id)));
+                }
+            }
+            const rawGarage = localStorage.getItem(GARAGE_STORAGE_KEY);
+            if (rawGarage) {
+                const bikes = JSON.parse(rawGarage);
+                if (Array.isArray(bikes)) {
+                    setGarageBikes(bikes.filter((b): b is string => typeof b === 'string').slice(0, 4));
+                }
+            }
+            const rawRecent = localStorage.getItem(RECENT_PARTS_STORAGE_KEY);
+            if (rawRecent) {
+                const rIds = JSON.parse(rawRecent);
+                if (Array.isArray(rIds)) {
+                    setRecentPartIds(rIds.filter((id): id is number => typeof id === 'number' && PARTS_BY_ID.has(id)).slice(0, 8));
+                }
+            }
+
+            // Hydrate filter & SKU deep link from URL search params
+            const params = new URLSearchParams(window.location.search);
+            const qParam = params.get('q');
+            const deptParam = params.get('dept') as DepartmentId | null;
+            const typeParam = params.get('type');
+            const brandParam = params.get('brand');
+            const modelParam = params.get('model');
+            const priceParam = params.get('price') as PriceTier | null;
+            const sortParam = params.get('sort') as SortOption | null;
+            const skuParam = params.get('sku');
+
+            if (qParam) setSearchQuery(qParam);
+            if (deptParam && DEPARTMENTS.some((d) => d.id === deptParam)) setSelectedDept(deptParam);
+            if (typeParam) setSelectedSubType(typeParam);
+            if (brandParam && ORDERED_BRANDS.includes(brandParam)) setSelectedBrand(brandParam);
+            if (modelParam) setSelectedModel(modelParam);
+            if (priceParam && PRICE_TIERS.some((t) => t.id === priceParam)) setPriceTier(priceParam);
+            if (sortParam && ['featured', 'price-asc', 'price-desc', 'name-asc', 'sku-asc'].includes(sortParam)) {
+                setSortBy(sortParam);
+            }
+            if (skuParam) {
+                const lowerSku = skuParam.trim().toLowerCase();
+                const found = PARTS_CATALOG.find(
+                    (p) => (p.sku && p.sku.toLowerCase() === lowerSku) || String(p.id) === lowerSku
+                );
+                if (found) setQuickViewPart(found);
+            }
         } catch {
-            // Safe ignore storage errors
+            // Safe ignore storage/URL errors
+        } finally {
+            setUrlHydrated(true);
         }
     }, []);
 
-    // Persist cart changes
+    // Keyboard shortcut '/' or Ctrl/Cmd+K focuses catalog search; click outside closes autocomplete
+    useEffect(() => {
+        const onKeyDown = (e: KeyboardEvent) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                searchInputRef.current?.focus();
+            } else if (
+                e.key === '/' &&
+                !['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement?.tagName || '').toUpperCase())
+            ) {
+                e.preventDefault();
+                searchInputRef.current?.focus();
+            } else if (e.key === 'Escape') {
+                setSearchFocused(false);
+            }
+        };
+        const onClickOutside = (e: MouseEvent) => {
+            if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+                setSearchFocused(false);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        window.addEventListener('mousedown', onClickOutside);
+        return () => {
+            window.removeEventListener('keydown', onKeyDown);
+            window.removeEventListener('mousedown', onClickOutside);
+        };
+    }, []);
+
+    // Persist cart, wishlist, garage & recent parts
     useEffect(() => {
         try {
             const compact = cartItems.map((i) => ({ id: i.part.id, qty: i.qty }));
             localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(compact));
         } catch {
-            // Safe ignore storage errors
+            // Safe ignore
         }
     }, [cartItems]);
+
+    useEffect(() => {
+        if (!urlHydrated) return;
+        try {
+            localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlistIds));
+        } catch {
+            // Safe ignore
+        }
+    }, [wishlistIds, urlHydrated]);
+
+    useEffect(() => {
+        if (!urlHydrated) return;
+        try {
+            localStorage.setItem(GARAGE_STORAGE_KEY, JSON.stringify(garageBikes));
+        } catch {
+            // Safe ignore
+        }
+    }, [garageBikes, urlHydrated]);
+
+    useEffect(() => {
+        if (!urlHydrated) return;
+        try {
+            localStorage.setItem(RECENT_PARTS_STORAGE_KEY, JSON.stringify(recentPartIds));
+        } catch {
+            // Safe ignore
+        }
+    }, [recentPartIds, urlHydrated]);
+
+    // Sync active storefront filters back to shareable URL cleanly
+    useEffect(() => {
+        if (!urlHydrated) return;
+        try {
+            const params = new URLSearchParams();
+            if (searchQuery.trim()) params.set('q', searchQuery.trim());
+            if (selectedDept !== 'all') params.set('dept', selectedDept);
+            if (selectedSubType !== 'all') params.set('type', selectedSubType);
+            if (selectedBrand !== 'all') params.set('brand', selectedBrand);
+            if (selectedModel !== 'all') params.set('model', selectedModel);
+            if (priceTier !== 'all') params.set('price', priceTier);
+            if (sortBy !== 'featured') params.set('sort', sortBy);
+            if (quickViewPart) params.set('sku', quickViewPart.sku || String(quickViewPart.id));
+
+            const qs = params.toString();
+            const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
+            window.history.replaceState(null, '', nextUrl);
+        } catch {
+            // Safe ignore history API errors
+        }
+    }, [
+        urlHydrated,
+        searchQuery,
+        selectedDept,
+        selectedSubType,
+        selectedBrand,
+        selectedModel,
+        priceTier,
+        sortBy,
+        quickViewPart,
+    ]);
 
     // Close mobile filters drawer on Escape
     useEffect(() => {
@@ -203,6 +366,88 @@ export default function PartsStoreClient() {
 
     const clearCart = () => setCartItems([]);
 
+    const wishlistSet = useMemo(() => new Set(wishlistIds), [wishlistIds]);
+    const compareSet = useMemo(() => new Set(compareIds), [compareIds]);
+    const garageSet = useMemo(() => new Set(garageBikes), [garageBikes]);
+
+    const toggleWishlist = (part: PartCatalogItem) => {
+        const exists = wishlistSet.has(part.id);
+        setWishlistIds((prev) =>
+            exists ? prev.filter((id) => id !== part.id) : [part.id, ...prev.filter((id) => id !== part.id)]
+        );
+        showToast(exists ? `Removed ${part.sku || 'part'} from wishlist` : `Saved ${part.sku || 'part'} to wishlist`);
+    };
+
+    const saveCartItemToWishlist = (part: PartCatalogItem) => {
+        setWishlistIds((prev) => (prev.includes(part.id) ? prev : [part.id, ...prev]));
+        removeFromCart(part.id);
+        showToast(`Moved ${part.sku || 'part'} to wishlist`);
+    };
+
+    const moveWishlistItemToBag = (part: PartCatalogItem) => {
+        addToCart(part, 1);
+        setWishlistIds((prev) => prev.filter((id) => id !== part.id));
+    };
+
+    const toggleCompare = (part: PartCatalogItem) => {
+        if (compareSet.has(part.id)) {
+            setCompareIds((prev) => prev.filter((id) => id !== part.id));
+            showToast(`Removed ${part.sku || 'part'} from compare`);
+            return;
+        }
+        if (compareIds.length >= 4) {
+            showToast('Compare holds up to 4 parts — remove one first');
+            return;
+        }
+        setCompareIds((prev) => [...prev, part.id]);
+        showToast(`Added ${part.sku || 'part'} to compare (${compareIds.length + 1}/4)`);
+    };
+
+    const saveBikeToGarage = (bike: string) => {
+        if (!bike || bike === 'all' || bike.toLowerCase().includes('universal')) return;
+        setGarageBikes((prev) => {
+            if (prev.includes(bike)) return prev;
+            return [bike, ...prev].slice(0, 4);
+        });
+        showToast(`Pinned ${bike} to My Garage`);
+    };
+
+    const removeBikeFromGarage = (bike: string) => {
+        setGarageBikes((prev) => prev.filter((b) => b !== bike));
+        if (selectedModel === bike) setSelectedModel('all');
+    };
+
+    const openQuickView = (part: PartCatalogItem) => {
+        setQuickViewPart(part);
+        setSearchFocused(false);
+        setRecentPartIds((prev) => [part.id, ...prev.filter((id) => id !== part.id)].slice(0, 8));
+    };
+
+    const wishlistParts = useMemo(
+        () => wishlistIds.map((id) => PARTS_BY_ID.get(id)).filter((p): p is PartCatalogItem => Boolean(p)),
+        [wishlistIds]
+    );
+
+    const compareParts = useMemo(
+        () => compareIds.map((id) => PARTS_BY_ID.get(id)).filter((p): p is PartCatalogItem => Boolean(p)),
+        [compareIds]
+    );
+
+    const recentParts = useMemo(
+        () => recentPartIds.map((id) => PARTS_BY_ID.get(id)).filter((p): p is PartCatalogItem => Boolean(p)).slice(0, 6),
+        [recentPartIds]
+    );
+
+    const instantSuggestions = useMemo(
+        () => getInstantSuggestions(PARTS_CATALOG, searchQuery, 5),
+        [searchQuery]
+    );
+
+    const relatedQuickViewParts = useMemo(
+        () => (quickViewPart ? getRelatedCompatibleParts(quickViewPart, PARTS_CATALOG, 4) : []),
+        [quickViewPart]
+    );
+
     // Department counts across full catalog
     const deptCounts = useMemo(() => {
         const counts = new Map<DepartmentId, number>();
@@ -241,10 +486,12 @@ export default function PartsStoreClient() {
             .map(([model, count]) => ({ model, count }));
     }, [selectedBrand]);
 
-    // Pre-subtype base filter so Sub-Type sidebar counts stay accurate!
-    const baseFilteredParts = useMemo(() => {
-        const q = searchQuery.trim().toLowerCase();
-        return PARTS_CATALOG.filter((item) => {
+    // Pre-subtype base filter with weighted synonym search so Sub-Type sidebar counts stay accurate!
+    const { baseFilteredParts, searchScoreById } = useMemo(() => {
+        const q = searchQuery.trim();
+        const scores = new Map<number, number>();
+        const list = PARTS_CATALOG.filter((item) => {
+            if (wishlistOnly && !wishlistSet.has(item.id)) return false;
             if (selectedDept !== 'all' && item.dept !== selectedDept) return false;
             if (selectedBrand !== 'all' && !item.brands.includes(selectedBrand)) return false;
             if (selectedModel !== 'all' && !item.fitment.includes(selectedModel)) return false;
@@ -252,15 +499,14 @@ export default function PartsStoreClient() {
             if (fitmentScope === 'universal' && !item.brands.includes('Universal')) return false;
             if (fitmentScope === 'model-specific' && item.brands.includes('Universal')) return false;
             if (q) {
-                const haystack = `${item.name} ${item.sku} ${item.type} ${item.fitment.join(' ')}`.toLowerCase();
-                const tokens = q.split(/\s+/).filter(Boolean);
-                for (const tok of tokens) {
-                    if (!haystack.includes(tok)) return false;
-                }
+                const s = scorePartMatch(item, q);
+                if (s <= 0) return false;
+                scores.set(item.id, s);
             }
             return true;
         });
-    }, [searchQuery, selectedDept, selectedBrand, selectedModel, priceTier, fitmentScope]);
+        return { baseFilteredParts: list, searchScoreById: scores };
+    }, [searchQuery, wishlistOnly, wishlistSet, selectedDept, selectedBrand, selectedModel, priceTier, fitmentScope]);
 
     // Exact CSV Product Type differentiation counts under current filters
     const subTypeFacetList = useMemo(() => {
@@ -275,13 +521,14 @@ export default function PartsStoreClient() {
             .map(([subType, count]) => ({ subType, count }));
     }, [baseFilteredParts]);
 
-    // Final filtered + sorted parts
+    // Final filtered + sorted parts (relevance-ranked automatically when searching under 'featured')
     const filteredParts = useMemo(() => {
         const list =
             selectedSubType === 'all'
                 ? [...baseFilteredParts]
                 : baseFilteredParts.filter((item) => item.subTypes.includes(selectedSubType));
 
+        const hasSearch = searchQuery.trim().length > 0;
         switch (sortBy) {
             case 'price-asc':
                 list.sort((a, b) => {
@@ -302,15 +549,22 @@ export default function PartsStoreClient() {
                 break;
             case 'featured':
             default:
+                if (hasSearch) {
+                    list.sort(
+                        (a, b) =>
+                            (searchScoreById.get(b.id) || 0) - (searchScoreById.get(a.id) || 0) ||
+                            a.price - b.price
+                    );
+                }
                 break;
         }
         return list;
-    }, [baseFilteredParts, selectedSubType, sortBy]);
+    }, [baseFilteredParts, selectedSubType, sortBy, searchQuery, searchScoreById]);
 
     // Reset page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchQuery, selectedDept, selectedSubType, selectedBrand, selectedModel, priceTier, fitmentScope, sortBy, pageSize]);
+    }, [searchQuery, wishlistOnly, selectedDept, selectedSubType, selectedBrand, selectedModel, priceTier, fitmentScope, sortBy, pageSize]);
 
     const totalPages = Math.max(1, Math.ceil(filteredParts.length / pageSize));
     const safePage = Math.min(currentPage, totalPages);
@@ -327,6 +581,7 @@ export default function PartsStoreClient() {
 
     const resetAllFilters = () => {
         setSearchQuery('');
+        setWishlistOnly(false);
         setSelectedDept('all');
         setSelectedSubType('all');
         setSelectedBrand('all');
@@ -338,6 +593,7 @@ export default function PartsStoreClient() {
 
     const hasActiveFilters =
         searchQuery.trim() !== '' ||
+        wishlistOnly ||
         selectedDept !== 'all' ||
         selectedSubType !== 'all' ||
         selectedBrand !== 'all' ||
@@ -513,8 +769,24 @@ export default function PartsStoreClient() {
                             </p>
                         </div>
 
-                        {/* Track Shipment & Persistent Cart Bag Buttons */}
+                        {/* Saved Wishlist, Track Shipment & Persistent Cart Bag Buttons */}
                         <div className="flex flex-wrap items-center gap-2.5 self-start md:self-center">
+                            <button
+                                type="button"
+                                onClick={() => setWishlistOnly((v) => !v)}
+                                aria-pressed={wishlistOnly}
+                                aria-label={`Saved wishlist (${wishlistIds.length} items)`}
+                                className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border font-semibold text-xs sm:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 ${
+                                    wishlistOnly
+                                        ? 'bg-rose-500/20 border-rose-500 text-white'
+                                        : 'bg-[#11151f] hover:bg-[#192030] border-white/15 text-gray-200'
+                                }`}
+                            >
+                                <Heart size={16} className={wishlistIds.length > 0 ? 'text-rose-400 fill-current' : 'text-rose-400'} />
+                                <span className="hidden sm:inline">Saved</span>
+                                <span className="font-mono text-xs tabular-nums">{wishlistIds.length}</span>
+                            </button>
+
                             <button
                                 type="button"
                                 onClick={() => {
@@ -573,8 +845,8 @@ export default function PartsStoreClient() {
 
                     {/* Search + Vehicle Fitment Bar */}
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-                        {/* Search Input */}
-                        <div className="md:col-span-5 relative">
+                        {/* Smart Search Input + Live Autocomplete */}
+                        <div ref={searchBoxRef} className="md:col-span-5 relative">
                             <label htmlFor="parts-search-input" className="sr-only">
                                 Search parts by product name, SKU, or bike model
                             </label>
@@ -584,14 +856,19 @@ export default function PartsStoreClient() {
                                 aria-hidden="true"
                             />
                             <input
+                                ref={searchInputRef}
                                 id="parts-search-input"
                                 type="text"
                                 value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Search part, SKU (e.g. EXH203v1), or bike..."
-                                className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-[#11131a] border border-white/15 text-base md:text-sm text-white placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5e1a]"
+                                onFocus={() => setSearchFocused(true)}
+                                onChange={(e) => {
+                                    setSearchQuery(e.target.value);
+                                    setSearchFocused(true);
+                                }}
+                                placeholder="Search part, SKU (MF2-RE-0001), synonym or bike... (/)"
+                                className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#11131a] border border-white/15 text-base md:text-sm text-white placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5e1a]"
                             />
-                            {searchQuery && (
+                            {searchQuery ? (
                                 <button
                                     type="button"
                                     onClick={() => setSearchQuery('')}
@@ -600,7 +877,100 @@ export default function PartsStoreClient() {
                                 >
                                     <X size={15} />
                                 </button>
+                            ) : (
+                                <kbd className="hidden md:inline-flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-mono text-gray-400 pointer-events-none">
+                                    /
+                                </kbd>
                             )}
+
+                            {/* Instant Autocomplete Popover */}
+                            {searchFocused &&
+                                searchQuery.trim().length >= 2 &&
+                                (instantSuggestions.parts.length > 0 ||
+                                    instantSuggestions.models.length > 0 ||
+                                    instantSuggestions.subTypes.length > 0) && (
+                                    <div
+                                        role="listbox"
+                                        aria-label="Instant search suggestions"
+                                        className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 rounded-xl bg-[#0e1016] border border-white/15 shadow-2xl overflow-hidden divide-y divide-white/10"
+                                    >
+                                        {instantSuggestions.models.length > 0 && (
+                                            <div className="p-2.5 space-y-1.5">
+                                                <p className="text-[10px] font-mono uppercase text-[#00d1ff] px-1">
+                                                    Matching Bike Models
+                                                </p>
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {instantSuggestions.models.map((m) => (
+                                                        <button
+                                                            key={m}
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setSelectedModel(m);
+                                                                setSearchQuery('');
+                                                                setSearchFocused(false);
+                                                            }}
+                                                            className="px-2 py-1 rounded bg-[#00d1ff]/10 hover:bg-[#00d1ff]/20 border border-[#00d1ff]/30 text-[11px] text-white"
+                                                        >
+                                                            {m}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {instantSuggestions.subTypes.length > 0 && (
+                                            <div className="p-2.5 space-y-1.5">
+                                                <p className="text-[10px] font-mono uppercase text-[#ff5e1a] px-1">
+                                                    Categories
+                                                </p>
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {instantSuggestions.subTypes.map((st) => (
+                                                        <button
+                                                            key={st}
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setSelectedSubType(st);
+                                                                setSearchQuery('');
+                                                                setSearchFocused(false);
+                                                            }}
+                                                            className="px-2 py-1 rounded bg-[#ff5e1a]/10 hover:bg-[#ff5e1a]/20 border border-[#ff5e1a]/30 text-[11px] text-white"
+                                                        >
+                                                            {st}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {instantSuggestions.parts.length > 0 && (
+                                            <div className="p-1.5">
+                                                <p className="text-[10px] font-mono uppercase text-gray-400 px-2 py-1">
+                                                    Top Matching Hardware
+                                                </p>
+                                                {instantSuggestions.parts.map((sug) => (
+                                                    <button
+                                                        key={sug.id}
+                                                        type="button"
+                                                        onClick={() => openQuickView(sug)}
+                                                        className="w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-lg hover:bg-white/5 text-left"
+                                                    >
+                                                        <div className="min-w-0">
+                                                            <p className="text-xs font-semibold text-white truncate">
+                                                                {sug.name}
+                                                            </p>
+                                                            <p className="text-[10px] font-mono text-gray-400">
+                                                                {sug.sku} · {sug.type}
+                                                            </p>
+                                                        </div>
+                                                        <span className="text-xs font-mono font-bold text-[#ff5e1a] shrink-0">
+                                                            {formatINR(sug.price)}
+                                                        </span>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                         </div>
 
                         {/* Brand Dropdown */}
@@ -654,6 +1024,82 @@ export default function PartsStoreClient() {
                                 ))}
                             </select>
                         </div>
+                    </div>
+
+                    {/* My Garage Saved Bike Bar */}
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase text-[#00d1ff]">
+                            <BookmarkCheck size={13} />
+                            My Garage:
+                        </span>
+                        {garageBikes.length === 0 ? (
+                            <>
+                                <span className="text-[11px] text-gray-400">
+                                    Pin a bike for instant compatibility badges:
+                                </span>
+                                {[
+                                    'Royal Enfield Hunter 350',
+                                    'Royal Enfield Classic 350 Reborn',
+                                    'Royal Enfield Himalayan 450',
+                                    'Royal Enfield Interceptor 650',
+                                ].map((preset) => (
+                                    <button
+                                        key={preset}
+                                        type="button"
+                                        onClick={() => {
+                                            saveBikeToGarage(preset);
+                                            setSelectedModel(preset);
+                                        }}
+                                        className="px-2.5 py-1 rounded-full bg-[#11151f] hover:bg-[#192234] border border-white/10 text-[11px] text-gray-300 hover:text-white transition-colors"
+                                    >
+                                        + {preset.replace('Royal Enfield ', '')}
+                                    </button>
+                                ))}
+                            </>
+                        ) : (
+                            <>
+                                {garageBikes.map((bike) => {
+                                    const isActive = selectedModel === bike;
+                                    return (
+                                        <span
+                                            key={bike}
+                                            className={`inline-flex items-center rounded-full border text-[11px] overflow-hidden ${
+                                                isActive
+                                                    ? 'bg-[#00d1ff]/20 border-[#00d1ff] text-white font-semibold'
+                                                    : 'bg-[#11151f] border-white/15 text-gray-300'
+                                            }`}
+                                        >
+                                            <button
+                                                type="button"
+                                                onClick={() => setSelectedModel(isActive ? 'all' : bike)}
+                                                className="px-2.5 py-1 hover:text-white"
+                                            >
+                                                {bike}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                aria-label={`Remove ${bike} from My Garage`}
+                                                onClick={() => removeBikeFromGarage(bike)}
+                                                className="px-1.5 py-1 text-gray-400 hover:text-red-400 border-l border-white/10"
+                                            >
+                                                <X size={11} />
+                                            </button>
+                                        </span>
+                                    );
+                                })}
+                            </>
+                        )}
+                        {selectedModel !== 'all' &&
+                            !garageSet.has(selectedModel) &&
+                            !selectedModel.toLowerCase().includes('universal') && (
+                                <button
+                                    type="button"
+                                    onClick={() => saveBikeToGarage(selectedModel)}
+                                    className="px-2.5 py-1 rounded-full bg-[#ff5e1a]/15 border border-[#ff5e1a]/50 text-[11px] font-mono text-[#ff5e1a] hover:bg-[#ff5e1a] hover:text-black transition-colors"
+                                >
+                                    + Pin {selectedModel}
+                                </button>
+                            )}
                     </div>
 
                     {/* Department Differentiation Strip */}
@@ -793,7 +1239,9 @@ export default function PartsStoreClient() {
                                     onChange={(e) => setSortBy(e.target.value as SortOption)}
                                     className="px-3 py-1.5 rounded-lg bg-[#12141c] border border-white/15 text-xs text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5e1a]"
                                 >
-                                    <option value="featured">Sort: Catalog Order (A–Z)</option>
+                                    <option value="featured">
+                                        {searchQuery.trim() ? 'Sort: Best Match (Relevance)' : 'Sort: Catalog Order (A–Z)'}
+                                    </option>
                                     <option value="price-asc">Price: Low to High</option>
                                     <option value="price-desc">Price: High to Low</option>
                                     <option value="name-asc">Name: A to Z</option>
@@ -932,6 +1380,11 @@ export default function PartsStoreClient() {
                                 {paginatedParts.map((part) => {
                                     const deptMeta = getDepartmentMeta(part.dept);
                                     const inCartQty = cartQtyById.get(part.id) || 0;
+                                    const isWishlisted = wishlistSet.has(part.id);
+                                    const isCompared = compareSet.has(part.id);
+                                    const fitsGarage =
+                                        garageBikes.length > 0 &&
+                                        (part.fitment.some((b) => garageSet.has(b)) || part.brands.includes('Universal'));
                                     const previewFitments = part.fitment.slice(0, 2);
                                     const extraFitments = part.fitment.length - previewFitments.length;
 
@@ -944,7 +1397,7 @@ export default function PartsStoreClient() {
                                                 {/* Product Studio Image */}
                                                 <button
                                                     type="button"
-                                                    onClick={() => setQuickViewPart(part)}
+                                                    onClick={() => openQuickView(part)}
                                                     aria-label={`Inspect ${part.name}`}
                                                     className="relative w-full aspect-[4/3] bg-[#0c0d10] block overflow-hidden border-b border-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5e1a]"
                                                 >
@@ -953,13 +1406,18 @@ export default function PartsStoreClient() {
                                                         sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
                                                     />
                                                     <div className="absolute inset-0 bg-gradient-to-t from-[#0b0c10]/90 via-transparent to-black/30" />
-                                                    <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                                                    <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 pr-20">
                                                         <span className="px-2 py-0.5 rounded bg-[#ff5e1a] text-black text-[10px] font-black uppercase tracking-wider">
                                                             {part.brand || 'MotoFit 2'}
                                                         </span>
                                                         <span className="px-2 py-0.5 rounded bg-[#22c55e] text-black text-[10px] font-black uppercase tracking-wider">
                                                             In Stock
                                                         </span>
+                                                        {fitsGarage && (
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#00d1ff] text-black text-[10px] font-black uppercase tracking-wider">
+                                                                <Sparkles size={10} /> Fits Garage
+                                                            </span>
+                                                        )}
                                                     </div>
                                                     {part.sku && (
                                                         <span className="absolute top-3 right-3 px-2 py-0.5 rounded bg-black/75 border border-white/15 text-[10px] font-mono text-gray-200">
@@ -987,7 +1445,7 @@ export default function PartsStoreClient() {
                                                     <h3 className="text-sm font-bold text-white leading-snug line-clamp-2 min-h-[2.5rem]">
                                                         <button
                                                             type="button"
-                                                            onClick={() => setQuickViewPart(part)}
+                                                            onClick={() => openQuickView(part)}
                                                             className="text-left hover:text-[#ff5e1a] transition-colors focus-visible:outline-none focus-visible:underline"
                                                         >
                                                             {part.name}
@@ -1010,7 +1468,7 @@ export default function PartsStoreClient() {
                                                         {extraFitments > 0 && (
                                                             <button
                                                                 type="button"
-                                                                onClick={() => setQuickViewPart(part)}
+                                                                onClick={() => openQuickView(part)}
                                                                 className="px-2 py-0.5 rounded bg-[#141720] text-[11px] font-mono text-[#00d1ff] hover:underline"
                                                             >
                                                                 +{extraFitments} more
@@ -1033,19 +1491,47 @@ export default function PartsStoreClient() {
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <p className="text-[10px] font-mono text-[#22c55e] truncate max-w-[145px]">
+                                                    <p className="text-[10px] font-mono text-[#22c55e] truncate max-w-[135px]">
                                                         {part.price > 0 ? '10% Off MRP · 10–15d wait' : part.dept}
                                                     </p>
                                                 </div>
 
-                                                <div className="flex items-center gap-1.5">
+                                                <div className="flex items-center gap-1">
                                                     <button
                                                         type="button"
-                                                        onClick={() => setQuickViewPart(part)}
-                                                        aria-label={`View details for ${part.name}`}
-                                                        className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition-colors"
+                                                        onClick={() => toggleWishlist(part)}
+                                                        aria-label={isWishlisted ? `Remove ${part.name} from wishlist` : `Save ${part.name} to wishlist`}
+                                                        aria-pressed={isWishlisted}
+                                                        title="Save to Wishlist"
+                                                        className={`p-1.5 rounded-lg border transition-colors ${
+                                                            isWishlisted
+                                                                ? 'bg-rose-500/20 border-rose-500/50 text-rose-400'
+                                                                : 'bg-white/5 hover:bg-white/10 border-white/10 text-gray-400 hover:text-white'
+                                                        }`}
                                                     >
-                                                        <Eye size={15} />
+                                                        <Heart size={14} className={isWishlisted ? 'fill-current' : ''} />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => toggleCompare(part)}
+                                                        aria-label={isCompared ? `Remove ${part.name} from compare` : `Compare ${part.name}`}
+                                                        aria-pressed={isCompared}
+                                                        title="Compare Specs"
+                                                        className={`p-1.5 rounded-lg border transition-colors ${
+                                                            isCompared
+                                                                ? 'bg-[#00d1ff]/20 border-[#00d1ff] text-[#00d1ff]'
+                                                                : 'bg-white/5 hover:bg-white/10 border-white/10 text-gray-400 hover:text-white'
+                                                        }`}
+                                                    >
+                                                        <GitCompareArrows size={14} />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openQuickView(part)}
+                                                        aria-label={`View details for ${part.name}`}
+                                                        className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition-colors"
+                                                    >
+                                                        <Eye size={14} />
                                                     </button>
 
                                                     {inCartQty === 0 ? (
@@ -1112,7 +1598,7 @@ export default function PartsStoreClient() {
                                                             <div className="min-w-0">
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => setQuickViewPart(part)}
+                                                                    onClick={() => openQuickView(part)}
                                                                     className="font-semibold text-white hover:text-[#ff5e1a] text-left block"
                                                                 >
                                                                     {part.name}
@@ -1231,6 +1717,45 @@ export default function PartsStoreClient() {
                                 </button>
                             </nav>
                         )}
+
+                        {/* Recently Viewed Hardware Shelf */}
+                        {recentParts.length > 0 && (
+                            <div className="rounded-2xl bg-[#0a0b0f] border border-white/10 p-4 space-y-3">
+                                <div className="flex items-center justify-between">
+                                    <p className="text-xs font-mono uppercase tracking-wider text-gray-300 inline-flex items-center gap-1.5">
+                                        <History size={13} className="text-[#00d1ff]" />
+                                        Recently Viewed ({recentParts.length})
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => setRecentPartIds([])}
+                                        className="text-[11px] font-mono text-gray-500 hover:text-white"
+                                    >
+                                        Clear
+                                    </button>
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+                                    {recentParts.map((rp) => (
+                                        <button
+                                            key={rp.id}
+                                            type="button"
+                                            onClick={() => openQuickView(rp)}
+                                            className="group rounded-xl bg-[#11131a] hover:bg-[#171b26] border border-white/10 p-2 text-left transition-colors"
+                                        >
+                                            <div className="relative aspect-[4/3] rounded-lg overflow-hidden bg-black mb-1.5">
+                                                <PartVisualMedia part={rp} sizes="140px" compact />
+                                            </div>
+                                            <p className="text-[11px] font-semibold text-white line-clamp-1 group-hover:text-[#ff5e1a]">
+                                                {rp.name}
+                                            </p>
+                                            <p className="text-[10px] font-mono text-[#ff5e1a] font-bold">
+                                                {formatINR(rp.price)}
+                                            </p>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
 
@@ -1336,8 +1861,15 @@ export default function PartsStoreClient() {
             <PartQuickViewModal
                 part={quickViewPart}
                 inCartQty={quickViewPart ? cartQtyById.get(quickViewPart.id) || 0 : 0}
+                isWishlisted={quickViewPart ? wishlistSet.has(quickViewPart.id) : false}
+                isCompared={quickViewPart ? compareSet.has(quickViewPart.id) : false}
+                garageBikes={garageBikes}
+                relatedParts={relatedQuickViewParts}
                 onClose={() => setQuickViewPart(null)}
                 onAddToCart={addToCart}
+                onToggleWishlist={toggleWishlist}
+                onToggleCompare={toggleCompare}
+                onInspectPart={openQuickView}
                 onSelectFitment={(bike) => {
                     setSelectedModel(bike);
                     setSelectedBrand('all');
@@ -1348,10 +1880,13 @@ export default function PartsStoreClient() {
             <PartsCartDrawer
                 isOpen={isCartOpen}
                 items={cartItems}
+                wishlistItems={wishlistParts}
                 onClose={() => setIsCartOpen(false)}
                 onUpdateQty={updateCartQty}
                 onRemove={removeFromCart}
                 onClearCart={clearCart}
+                onSaveForLater={saveCartItemToWishlist}
+                onMoveWishlistToBag={moveWishlistItemToBag}
                 onOrderCreated={(order: PublicOrderTrackingView) => {
                     const nextIds = [order.orderId, ...recentOrderIds.filter((id) => id !== order.orderId)].slice(0, 6);
                     setRecentOrderIds(nextIds);
@@ -1367,6 +1902,16 @@ export default function PartsStoreClient() {
                 }}
             />
 
+            {/* Side-by-Side Spec Comparison Modal */}
+            <CompareDrawerModal
+                isOpen={isCompareOpen}
+                items={compareParts}
+                onClose={() => setIsCompareOpen(false)}
+                onRemove={(id) => setCompareIds((prev) => prev.filter((x) => x !== id))}
+                onClear={() => setCompareIds([])}
+                onAddToCart={addToCart}
+            />
+
             {/* Shipment / Order Tracker Modal */}
             <TrackOrderModal
                 isOpen={isTrackerOpen}
@@ -1374,6 +1919,35 @@ export default function PartsStoreClient() {
                 recentOrderIds={recentOrderIds}
                 onClose={() => setIsTrackerOpen(false)}
             />
+
+            {/* Floating Compare Dock */}
+            {compareParts.length > 0 && !isCompareOpen && (
+                <div
+                    role="region"
+                    aria-label="Compare selected parts"
+                    className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[88] flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-[#10131c]/95 backdrop-blur-md border border-[#00d1ff]/50 shadow-2xl max-w-[95vw]"
+                >
+                    <GitCompareArrows size={16} className="text-[#00d1ff] shrink-0" />
+                    <span className="text-xs font-mono font-bold text-white whitespace-nowrap">
+                        Compare ({compareParts.length}/4)
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => setIsCompareOpen(true)}
+                        className="px-3 py-1 rounded-lg bg-[#00d1ff] hover:bg-[#33dcff] text-black font-bold text-xs whitespace-nowrap"
+                    >
+                        Compare Specs
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setCompareIds([])}
+                        aria-label="Clear compare selection"
+                        className="p-1 rounded text-gray-400 hover:text-white"
+                    >
+                        <X size={14} />
+                    </button>
+                </div>
+            )}
 
             {/* Subtle Add-to-Cart Toast */}
             {toastMessage && (

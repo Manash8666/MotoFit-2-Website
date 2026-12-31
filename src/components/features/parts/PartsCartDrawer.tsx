@@ -14,6 +14,9 @@ import {
     Clock,
     PackageSearch,
     CheckCircle2,
+    Heart,
+    Copy,
+    Check,
 } from 'lucide-react';
 import {
     PartCatalogItem,
@@ -32,23 +35,29 @@ export interface CartItem {
 interface PartsCartDrawerProps {
     isOpen: boolean;
     items: CartItem[];
+    wishlistItems?: PartCatalogItem[];
     onClose: () => void;
     onUpdateQty: (id: number, qty: number) => void;
     onRemove: (id: number) => void;
     onClearCart: () => void;
     onOrderCreated: (order: PublicOrderTrackingView) => void;
     onOpenTracker: (orderId: string) => void;
+    onSaveForLater?: (part: PartCatalogItem) => void;
+    onMoveWishlistToBag?: (part: PartCatalogItem) => void;
 }
 
 export function PartsCartDrawer({
     isOpen,
     items,
+    wishlistItems = [],
     onClose,
     onUpdateQty,
     onRemove,
     onClearCart,
     onOrderCreated,
     onOpenTracker,
+    onSaveForLater,
+    onMoveWishlistToBag,
 }: PartsCartDrawerProps) {
     const [fulfillment, setFulfillment] = useState<'pickup' | 'courier'>('pickup');
     const [customerName, setCustomerName] = useState('');
@@ -59,6 +68,7 @@ export function PartsCartDrawer({
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [confirmedOrder, setConfirmedOrder] = useState<PublicOrderTrackingView | null>(null);
+    const [copiedOrderId, setCopiedOrderId] = useState(false);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -83,6 +93,9 @@ export function PartsCartDrawer({
     const discountSaved = Math.max(0, mrpTotal - netSubtotal);
     const qualifiesFreeShipping = netSubtotal > FREE_SHIPPING_THRESHOLD;
     const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD + 1 - netSubtotal);
+    const shippingProgressPct = Math.min(100, Math.round((netSubtotal / (FREE_SHIPPING_THRESHOLD + 1)) * 100));
+    const cartIdSet = new Set(items.map((i) => i.part.id));
+    const savedNotInBag = wishlistItems.filter((w) => !cartIdSet.has(w.id)).slice(0, 4);
     const quoteOnlyCount = items
         .filter((item) => item.part.price <= 0)
         .reduce((s, i) => s + i.qty, 0);
@@ -206,11 +219,25 @@ export function PartsCartDrawer({
                                 <CheckCircle2 size={20} />
                                 <span className="text-sm font-bold uppercase">Order Logged Successfully</span>
                             </div>
-                            <div className="rounded-xl bg-black/60 border border-white/10 p-3.5 space-y-1">
-                                <p className="text-[11px] font-mono text-gray-400">Tracking ID</p>
-                                <p className="text-lg font-black font-mono text-[#00d1ff]">
-                                    {confirmedOrder.orderId}
-                                </p>
+                            <div className="rounded-xl bg-black/60 border border-white/10 p-3.5 flex items-center justify-between gap-2">
+                                <div>
+                                    <p className="text-[11px] font-mono text-gray-400">Tracking ID</p>
+                                    <p className="text-lg font-black font-mono text-[#00d1ff]">
+                                        {confirmedOrder.orderId}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        navigator.clipboard?.writeText(confirmedOrder.orderId).catch(() => {});
+                                        setCopiedOrderId(true);
+                                        setTimeout(() => setCopiedOrderId(false), 1800);
+                                    }}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-gray-200"
+                                >
+                                    {copiedOrderId ? <Check size={13} className="text-[#22c55e]" /> : <Copy size={13} />}
+                                    {copiedOrderId ? 'Copied' : 'Copy'}
+                                </button>
                             </div>
                             <div className="space-y-1.5 text-xs text-gray-300">
                                 <p>
@@ -276,6 +303,29 @@ export function PartsCartDrawer({
                         </div>
                     ) : (
                         <>
+                            {/* Free Shipping Progress Meter */}
+                            {netSubtotal > 0 && (
+                                <div className="rounded-xl bg-[#10131a] border border-white/10 p-3.5 space-y-2">
+                                    <div className="flex items-center justify-between text-[11px] font-mono">
+                                        <span className="inline-flex items-center gap-1.5 text-white font-semibold">
+                                            <Truck size={13} className={qualifiesFreeShipping ? 'text-[#22c55e]' : 'text-[#00d1ff]'} />
+                                            {qualifiesFreeShipping
+                                                ? 'FREE Ahmedabad Shipping Unlocked (> ₹3,999)'
+                                                : `Add ${formatINR(remainingForFreeShipping)} for FREE Ahmedabad Shipping`}
+                                        </span>
+                                        <span className="text-gray-400 tabular-nums">{shippingProgressPct}%</span>
+                                    </div>
+                                    <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                                        <div
+                                            className={`h-full transition-all duration-300 ${
+                                                qualifiesFreeShipping ? 'bg-[#22c55e]' : 'bg-[#ff5e1a]'
+                                            }`}
+                                            style={{ width: `${shippingProgressPct}%` }}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
                             {/* Waiting Period Notice */}
                             <div className="rounded-xl bg-[#ff5e1a]/10 border border-[#ff5e1a]/30 px-3.5 py-2.5 text-xs text-gray-200 flex items-start gap-2">
                                 <Clock size={14} className="text-[#ff5e1a] shrink-0 mt-0.5" />
@@ -305,14 +355,27 @@ export function PartsCartDrawer({
                                                     </h3>
                                                 </div>
                                             </div>
-                                            <button
-                                                type="button"
-                                                onClick={() => onRemove(part.id)}
-                                                aria-label={`Remove ${part.name}`}
-                                                className="p-1.5 rounded text-gray-500 hover:text-red-400 transition-colors shrink-0"
-                                            >
-                                                <Trash2 size={14} />
-                                            </button>
+                                            <div className="flex items-center gap-1 shrink-0">
+                                                {onSaveForLater && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => onSaveForLater(part)}
+                                                        aria-label={`Save ${part.name} to wishlist`}
+                                                        title="Save to Wishlist"
+                                                        className="p-1.5 rounded text-gray-500 hover:text-rose-400 transition-colors"
+                                                    >
+                                                        <Heart size={14} />
+                                                    </button>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => onRemove(part.id)}
+                                                    aria-label={`Remove ${part.name}`}
+                                                    className="p-1.5 rounded text-gray-500 hover:text-red-400 transition-colors"
+                                                >
+                                                    <Trash2 size={14} />
+                                                </button>
+                                            </div>
                                         </div>
 
                                         <div className="flex items-center justify-between pt-1">
@@ -456,6 +519,30 @@ export function PartsCartDrawer({
                                     )}
                                 </div>
                             </div>
+
+                            {/* Quick-Add from Saved Wishlist */}
+                            {savedNotInBag.length > 0 && onMoveWishlistToBag && (
+                                <div className="rounded-xl bg-[#11131a] border border-white/10 p-3.5 space-y-2">
+                                    <p className="text-[11px] font-mono uppercase text-rose-400 flex items-center gap-1.5">
+                                        <Heart size={12} className="fill-current" />
+                                        Saved in Your Wishlist ({savedNotInBag.length})
+                                    </p>
+                                    <div className="space-y-1.5">
+                                        {savedNotInBag.map((w) => (
+                                            <div key={w.id} className="flex items-center justify-between gap-2 text-xs">
+                                                <span className="text-gray-300 truncate">{w.name}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => onMoveWishlistToBag(w)}
+                                                    className="shrink-0 px-2 py-1 rounded bg-[#ff5e1a]/15 hover:bg-[#ff5e1a] border border-[#ff5e1a]/40 text-[#ff5e1a] hover:text-black font-mono text-[10px] font-bold transition-colors"
+                                                >
+                                                    + Add {w.price > 0 ? formatINR(w.price) : ''}
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </>
                     )}
                 </div>

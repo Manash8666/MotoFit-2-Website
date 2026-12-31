@@ -1,7 +1,20 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { X, ShoppingBag, Plus, Minus, MessageCircle, Wrench, CheckCircle2, Tag } from 'lucide-react';
+import {
+    X,
+    ShoppingBag,
+    Plus,
+    Minus,
+    MessageCircle,
+    Wrench,
+    CheckCircle2,
+    Heart,
+    GitCompareArrows,
+    Share2,
+    Check,
+    Bike,
+} from 'lucide-react';
 import { PartCatalogItem, formatINR, getDepartmentMeta } from '@/lib/parts-catalog';
 import { PartDepartmentIcon } from './PartDepartmentIcon';
 import { PartVisualMedia } from './PartVisualMedia';
@@ -9,22 +22,38 @@ import { PartVisualMedia } from './PartVisualMedia';
 interface PartQuickViewModalProps {
     part: PartCatalogItem | null;
     inCartQty: number;
+    isWishlisted?: boolean;
+    isCompared?: boolean;
+    garageBikes?: string[];
+    relatedParts?: PartCatalogItem[];
     onClose: () => void;
     onAddToCart: (part: PartCatalogItem, qty: number) => void;
     onSelectFitment: (bike: string) => void;
+    onToggleWishlist?: (part: PartCatalogItem) => void;
+    onToggleCompare?: (part: PartCatalogItem) => void;
+    onInspectPart?: (part: PartCatalogItem) => void;
 }
 
 export function PartQuickViewModal({
     part,
     inCartQty,
+    isWishlisted = false,
+    isCompared = false,
+    garageBikes = [],
+    relatedParts = [],
     onClose,
     onAddToCart,
     onSelectFitment,
+    onToggleWishlist,
+    onToggleCompare,
+    onInspectPart,
 }: PartQuickViewModalProps) {
     const [qty, setQty] = useState(1);
+    const [copiedLink, setCopiedLink] = useState(false);
 
     useEffect(() => {
         setQty(1);
+        setCopiedLink(false);
     }, [part?.id]);
 
     useEffect(() => {
@@ -39,6 +68,21 @@ export function PartQuickViewModal({
     if (!part) return null;
 
     const deptMeta = getDepartmentMeta(part.dept);
+    const savedAmount = part.price > 0 && part.mrp > part.price ? part.mrp - part.price : 0;
+    const matchedGarageBikes = garageBikes.filter((g) => part.fitment.includes(g));
+    const isUniversal = part.brands.includes('Universal');
+
+    const handleCopyShareLink = async () => {
+        try {
+            const url = new URL(window.location.href);
+            url.search = `?sku=${encodeURIComponent(part.sku || String(part.id))}`;
+            await navigator.clipboard.writeText(url.toString());
+            setCopiedLink(true);
+            setTimeout(() => setCopiedLink(false), 1800);
+        } catch {
+            // Safe clipboard ignore
+        }
+    };
     const whatsappHref = `https://wa.me/917259625881?text=${encodeURIComponent(
         `Hi MotoFit 2, I want to order / check fitment for your MotoFit 2 product:\nPart: ${part.name}\nSKU: ${part.sku || 'N/A'}\nPrice Listed: ${formatINR(part.price)}\nQuantity: ${qty}`
     )}`;
@@ -73,14 +117,53 @@ export function PartQuickViewModal({
                             </span>
                         )}
                     </div>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="Close part details"
-                        className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5e1a]"
-                    >
-                        <X size={18} />
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                        <button
+                            type="button"
+                            onClick={handleCopyShareLink}
+                            aria-label="Copy direct SKU link"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-mono text-gray-300 transition-colors"
+                        >
+                            {copiedLink ? <Check size={13} className="text-[#22c55e]" /> : <Share2 size={13} />}
+                            <span className="hidden sm:inline">{copiedLink ? 'Copied' : 'Share'}</span>
+                        </button>
+                        {onToggleWishlist && (
+                            <button
+                                type="button"
+                                onClick={() => onToggleWishlist(part)}
+                                aria-label={isWishlisted ? 'Remove from saved wishlist' : 'Save to wishlist'}
+                                className={`p-2 rounded-lg border transition-colors ${
+                                    isWishlisted
+                                        ? 'bg-rose-500/20 border-rose-500/50 text-rose-400'
+                                        : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'
+                                }`}
+                            >
+                                <Heart size={15} className={isWishlisted ? 'fill-current' : ''} />
+                            </button>
+                        )}
+                        {onToggleCompare && (
+                            <button
+                                type="button"
+                                onClick={() => onToggleCompare(part)}
+                                aria-label={isCompared ? 'Remove from comparison' : 'Compare part'}
+                                className={`p-2 rounded-lg border transition-colors ${
+                                    isCompared
+                                        ? 'bg-[#00d1ff]/20 border-[#00d1ff] text-[#00d1ff]'
+                                        : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'
+                                }`}
+                            >
+                                <GitCompareArrows size={15} />
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            aria-label="Close part details"
+                            className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5e1a]"
+                        >
+                            <X size={18} />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Body */}
@@ -123,11 +206,22 @@ export function PartQuickViewModal({
                                             {formatINR(part.mrp)}
                                         </span>
                                         <span className="px-2 py-0.5 rounded bg-[#22c55e]/15 border border-[#22c55e]/40 text-[11px] font-mono font-bold text-[#22c55e]">
-                                            10% OFF
+                                            10% OFF · Save {formatINR(savedAmount)}
                                         </span>
                                     </>
                                 )}
                             </div>
+
+                            {garageBikes.length > 0 && (matchedGarageBikes.length > 0 || isUniversal) && (
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#00d1ff]/10 border border-[#00d1ff]/35 text-[11px] font-mono text-[#00d1ff]">
+                                    <Bike size={13} />
+                                    <span>
+                                        {matchedGarageBikes.length > 0
+                                            ? `Direct Fit for Your ${matchedGarageBikes[0]}`
+                                            : 'Universal Fit for Your Garage Bike'}
+                                    </span>
+                                </div>
+                            )}
 
                             <div className="flex flex-wrap gap-1.5 text-[11px] font-mono">
                                 <span className="px-2 py-0.5 rounded bg-[#22c55e]/20 border border-[#22c55e]/40 text-[#22c55e] font-bold">
@@ -243,6 +337,37 @@ export function PartQuickViewModal({
                             WhatsApp Order
                         </a>
                     </div>
+
+                    {/* Related Compatible Cross-Sell Parts */}
+                    {relatedParts.length > 0 && onInspectPart && (
+                        <div className="pt-4 border-t border-white/10 space-y-3">
+                            <p className="text-xs font-bold uppercase tracking-wider text-gray-300">
+                                Complete Your Build — Compatible Add-Ons
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                {relatedParts.map((rel) => (
+                                    <button
+                                        key={rel.id}
+                                        type="button"
+                                        onClick={() => onInspectPart(rel)}
+                                        className="flex items-center gap-3 p-2.5 rounded-xl bg-[#12141b] hover:bg-[#191d28] border border-white/10 text-left transition-colors"
+                                    >
+                                        <div className="relative w-14 h-11 rounded-lg overflow-hidden border border-white/10 bg-black shrink-0">
+                                            <PartVisualMedia part={rel} sizes="56px" compact />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-xs font-semibold text-white line-clamp-1">
+                                                {rel.name}
+                                            </p>
+                                            <p className="text-[10px] font-mono text-gray-400">
+                                                {rel.type} · <span className="text-[#ff5e1a] font-bold">{formatINR(rel.price)}</span>
+                                            </p>
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
